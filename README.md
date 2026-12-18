@@ -38,6 +38,17 @@ The signatures follow the ATProtocol Attestation Specification v1.0 and `CONFORM
 
 The host accepted both records without validating them and reported the validation status as `unknown`, which is what the reference server does for a lexicon it does not have built in. The records were validated against the lexicons in this repository before they were published.
 
+**Finding the record from the entry**
+
+The entry doesn't point to its crossing record, but the completion names the entry, so an index of crossing records can look it up in that direction. I tested this on 18 December 2026 with a temporary index running HappyView on [HappyProto](https://happyproto.at/), a hosting service I don't run. Starting from the entry, it found the completion, and the intent led to the same completion. Both records came back with unchanged CIDs and signatures that still verified, with no account needed.
+
+Two things to know if you build an index of these records:
+
+- **Return each record exactly as stored.** HappyView's built-in single-record lookup adds a `uri` field inside the record, which changes its CID and breaks signature checks. My queries returned the stored record inside a wrapper instead.
+- **Indexed does not mean verified.** I found no schema or signature check in HappyView's ingest code, so anyone could publish a record into this collection and have it listed. Check signatures yourself.
+
+I set up the index and wrote the queries and checks, so this is not independent adoption. Both records were already published when the index started, so picking up a new record as it appears is untested, as are updates and deletions. The queries and the checker are in [`index-trial/`](index-trial/).
+
 **Notes**
 
 - Made against the lexicons at commit `cef92b4`. The `temp` lexicons are drafts. When they change, a new pair will be added and this one marked superseded; it will not be deleted.
@@ -63,6 +74,7 @@ lexicons/org/governedcrossing/temp/
   defs.json             signature type, record references, crossing extensions
 CONFORMANCE.md          rules a record must meet that a lexicon cannot express
 tools/                  scripts that produced, checked and published the live examples
+index-trial/            queries and checker from the December 2026 index trial
 ```
 
 ## Relation to the vocabulary

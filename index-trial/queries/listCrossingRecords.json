@@ -1,0 +1,22 @@
+{
+  "lexicon": 1,
+  "id": "org.governedcrossing.temp.listCrossingRecords",
+  "defs": {
+    "main": {
+      "type": "query",
+      "description": "DRAFT, instance-local. Indexed copies of crossing records, with optional filters. Indexed is not verified.",
+      "parameters": {
+        "type": "params",
+        "properties": {
+          "target": { "type": "string", "format": "at-uri", "description": "Completions naming this record as what crossed." },
+          "recordId": { "type": "string", "format": "uri", "description": "The record with this canonical identifier." },
+          "upstream": { "type": "string", "format": "uri", "description": "Records whose chainReference names this recordId." },
+          "emittedBy": { "type": "string", "format": "did" },
+          "limit": { "type": "integer", "minimum": 1, "maximum": 100, "default": 25 },
+          "cursor": { "type": "string" }
+        }
+      },
+      "output": { "encoding": "application/json" }
+    }
+  }
+}
