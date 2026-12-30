@@ -17,3 +17,11 @@ _site/
 # Secrets
 .env
 .env.*
+
+# Keys and logs
+*.pem
+*.key
+*.log
+
+# Dependencies, wherever installed
+node_modules/
