@@ -16,7 +16,11 @@ In draft: [`drafts/access-change.md`](drafts/access-change.md), a design for rec
 
 ## Live examples
 
-One public crossing, recorded as an intent and a completion. Published 2 October 2026 (UTC) from a project test account.
+Two crossings, both published from a project test account: one with a source made to be shown, and one with a private source.
+
+### A public intent and completion
+
+One public crossing, recorded as an intent and a completion. Published 2 October 2026 (UTC).
 
 | | AT-URI |
 |---|---|
@@ -55,6 +59,25 @@ I set up the index and wrote the queries and checks, so this is not independent 
 - The entry's title carries the emitter's local date, 1 October. Record timestamps are UTC.
 - The crossing ran on prototype code from [`jediwright/employment-seam`](https://github.com/jediwright/employment-seam) at commit `fb05ea1`. The `keyhive:` and `automerge:` values in the intent name the software that held the source document.
 - The account is hosted, so the intent declares `identityCustodyClass: provider-custodied`.
+
+### A completion published alone
+
+One public crossing from a private source. Published 31 December 2026 (UTC). The entry describes itself: *Publishing from a private document without saying which one*.
+
+| | AT-URI |
+|---|---|
+| The entry that crossed | `at://did:plc:4xoefmmbsulm4xns3kbb6mnk/com.whtwnd.blog.entry/3n5wshsepvw2i` |
+| Completion | `at://did:plc:4xoefmmbsulm4xns3kbb6mnk/org.governedcrossing.temp.crossingRecord/3n5wsjni5ty23` |
+| Intent | Not published. It names the source, so it stays with the emitter. |
+
+To check it, run `npm run verify -- <completion AT-URI>` in [`tools/`](tools/). It checks the signature, the rules and that the entry is still the one the completion names, and notes that the intent is not published. Someone the emitter has given the intent to can add `--intent <file>`, which also checks that the completion links to that intent and that the entry holds the content it authorized.
+
+What this example does not show:
+
+- The public record does not prove that the source was private, or who approved the crossing. It shows that an unpublished intent exists.
+- The text was finished first. The tools copied it, with private notes, into a new access-controlled document when they ran.
+- Permission was granted and checked between two identities controlled by the same person, on one machine.
+- The checks were run with this project's own tools. No independent tool has checked this record yet.
 
 ## Principles
 
