@@ -62,7 +62,7 @@ I set up the index and wrote the queries and checks, so this is not independent 
 
 ### A completion published alone
 
-One public crossing from a private source. Published 31 December 2026 (UTC). The entry describes itself: *Publishing from a private document without saying which one*.
+One public crossing from a private source. Published 30 December 2026, US Eastern time. The timestamps in the records are UTC, so they read 31 December. The entry describes itself: *Publishing from a private document without saying which one*.
 
 | | AT-URI |
 |---|---|
