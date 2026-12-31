@@ -74,7 +74,8 @@ async function getRecord(at) {
   }
 }
 
-async function findRecord(did, recordId) {
+/** The first record in the emitter's collection that `test` accepts. */
+async function search(did, test) {
   const pds = await pdsOf(did);
   let searched = 0;
   let cursor;
@@ -83,12 +84,16 @@ async function findRecord(did, recordId) {
     const page = await getJson(`${pds}/xrpc/com.atproto.repo.listRecords?${query}`);
     const records = page.records ?? [];
     searched += records.length;
-    const hit = records.find((r) => r.value?.recordId === recordId);
+    const hit = records.find((r) => test(r.value ?? {}));
     if (hit) return { record: hit.value, searched };
     cursor = records.length ? page.cursor : undefined;
   } while (cursor);
   return { record: null, searched };
 }
+
+const findRecord = (did, recordId) => search(did, (r) => r.recordId === recordId);
+const findCompletion = (did, recordId, cid) => search(did, (r) => r.recordType === 'crossing-completion' && r.emittedBy === did
+  && r.chainReference?.recordId === recordId && r.chainReference?.cid === cid);
 
 const record = await getRecord(uri);
 if (!record) {
@@ -102,7 +107,7 @@ if (privateIntent && record.recordType !== 'crossing-completion') {
   process.exit(2);
 }
 if (privateIntent) console.log('  checked with a private intent from a file');
-const out = await verifyRecord({ record, repo, collection, privateIntent }, { didDocument, getRecord, findRecord });
+const out = await verifyRecord({ record, repo, collection, privateIntent }, { didDocument, getRecord, findRecord, findCompletion });
 for (const [name, items] of Object.entries(out.items)) {
   console.log(`\n${name}`);
   for (const i of items) say(`  ${i.status.toUpperCase()}  ${i.rule}${i.status === 'fail' && i.detail ? `  [${i.detail}]` : ''}`);

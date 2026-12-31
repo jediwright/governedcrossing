@@ -1,0 +1,119 @@
+{
+  "name": "intent-without-completion",
+  "about": "An intent is published, and no completion links to it.",
+  "expect": {
+    "signature": "PASS",
+    "rules": "PASS",
+    "target": "n/a",
+    "overall": "INCOMPLETE"
+  },
+  "subject": {
+    "$type": "org.governedcrossing.temp.crossingRecord",
+    "emittedBy": "did:web:emitter.example",
+    "provenanceStatus": "asserted",
+    "governanceEvent": "substrate-crossing",
+    "boundType": "exposure-unbounded",
+    "lineageAnchorType": "author-declared",
+    "recordId": "urn:uuid:00000000-0000-4000-8000-000000000001",
+    "recordType": "crossing-intent",
+    "emittedAt": "2026-12-30T17:00:01.000Z",
+    "crossingIntent": {
+      "grantorDID": "did:web:emitter.example",
+      "targetDID": "did:web:emitter.example",
+      "identityCustodyClass": "provider-custodied",
+      "sourceDocumentURI": "automerge:testsource",
+      "sourceDocumentCID": "testheads",
+      "authorizedContentDigest": "50266a0aadb8f9ab54d548a404b4944fd5fab6fcd762dab0495a572f63c8e720",
+      "targetLexicon": "com.whtwnd.blog.entry",
+      "targetService": "https://pds.example",
+      "crossingType": "publication",
+      "regimeAcknowledgment": "Publishing places this entry outside the source document's access controls.",
+      "declaredBoundType": "exposure-unbounded",
+      "recallSemantics": "propagated-request",
+      "crossingTimeoutHorizon": "2026-12-30T17:02:00.000Z",
+      "grantReference": "test:grant:read",
+      "gateResult": "pass",
+      "gateCheckedAt": "2026-12-30T17:00:00.500Z"
+    },
+    "salt": {
+      "$bytes": "eL+K56xOeChr8sc85KNVxNlkppiA18/DO86wCkLSeXA"
+    },
+    "signatures": [
+      {
+        "$type": "org.governedcrossing.temp.defs#signature",
+        "key": "did:web:emitter.example#governedcrossing",
+        "role": "emitter",
+        "signature": {
+          "$bytes": "t0xVUBCMC4h3ZZF/3qk22xz/v1qDVQmO4zlCMSTdKLByUSHmN9PwnQBpuJTaULNVhh4RRYueBAqgsqh12umpig"
+        }
+      }
+    ]
+  },
+  "repository": "did:web:emitter.example",
+  "published": [
+    {
+      "$type": "org.governedcrossing.temp.crossingRecord",
+      "emittedBy": "did:web:emitter.example",
+      "provenanceStatus": "asserted",
+      "governanceEvent": "substrate-crossing",
+      "boundType": "exposure-unbounded",
+      "lineageAnchorType": "author-declared",
+      "recordId": "urn:uuid:00000000-0000-4000-8000-000000000001",
+      "recordType": "crossing-intent",
+      "emittedAt": "2026-12-30T17:00:01.000Z",
+      "crossingIntent": {
+        "grantorDID": "did:web:emitter.example",
+        "targetDID": "did:web:emitter.example",
+        "identityCustodyClass": "provider-custodied",
+        "sourceDocumentURI": "automerge:testsource",
+        "sourceDocumentCID": "testheads",
+        "authorizedContentDigest": "50266a0aadb8f9ab54d548a404b4944fd5fab6fcd762dab0495a572f63c8e720",
+        "targetLexicon": "com.whtwnd.blog.entry",
+        "targetService": "https://pds.example",
+        "crossingType": "publication",
+        "regimeAcknowledgment": "Publishing places this entry outside the source document's access controls.",
+        "declaredBoundType": "exposure-unbounded",
+        "recallSemantics": "propagated-request",
+        "crossingTimeoutHorizon": "2026-12-30T17:02:00.000Z",
+        "grantReference": "test:grant:read",
+        "gateResult": "pass",
+        "gateCheckedAt": "2026-12-30T17:00:00.500Z"
+      },
+      "salt": {
+        "$bytes": "eL+K56xOeChr8sc85KNVxNlkppiA18/DO86wCkLSeXA"
+      },
+      "signatures": [
+        {
+          "$type": "org.governedcrossing.temp.defs#signature",
+          "key": "did:web:emitter.example#governedcrossing",
+          "role": "emitter",
+          "signature": {
+            "$bytes": "t0xVUBCMC4h3ZZF/3qk22xz/v1qDVQmO4zlCMSTdKLByUSHmN9PwnQBpuJTaULNVhh4RRYueBAqgsqh12umpig"
+          }
+        }
+      ]
+    }
+  ],
+  "targets": {
+    "at://did:web:emitter.example/com.whtwnd.blog.entry/example": {
+      "$type": "com.whtwnd.blog.entry",
+      "title": "Test entry",
+      "content": "A test entry.",
+      "createdAt": "2026-12-30T17:00:00.000Z",
+      "visibility": "public"
+    }
+  },
+  "didDocuments": {
+    "did:web:emitter.example": {
+      "id": "did:web:emitter.example",
+      "verificationMethod": [
+        {
+          "id": "did:web:emitter.example#governedcrossing",
+          "type": "Multikey",
+          "controller": "did:web:emitter.example",
+          "publicKeyMultibase": "zDnaeyJpdnMeEM4wr1YPMFtpdwfqj6ZcRCUGgMRcbfbVoVXzh"
+        }
+      ]
+    }
+  }
+}

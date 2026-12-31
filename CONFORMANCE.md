@@ -6,9 +6,9 @@ Status: draft, applying to the `org.governedcrossing.temp.*` lexicons.
 
 ## 1. Values
 
-Controlled fields (`recordType`, `governanceEvent`, `boundType`, `provenanceStatus`, `lineageAnchorType`) are open lists in the lexicons. A conformant record uses only values registered for the `seam:CrossingRecord` vocabulary. `lineageAnchorType` values `witness-signed` and `timestamp-signed` are defined but not yet usable; `author-declared` is the current value.
+Controlled fields (`recordType`, `governanceEvent`, `boundType`, `provenanceStatus`, `lineageAnchorType`) are open lists in the lexicons. A conformant record uses only values registered for the `seam:CrossingRecord` vocabulary. Until the published vocabulary page lists every registered value, use the `knownValues` in these lexicons, which do. `lineageAnchorType` values `witness-signed` and `timestamp-signed` are defined but not yet usable; `author-declared` is the current value.
 
-`boundType` must match what the architecture can actually enforce. Claiming more control than exists is not permitted; claiming less is also an error.
+`boundType` must match what the architecture can actually enforce. Claiming more control than exists is not permitted; claiming less is also an error. On a public crossing, `boundType` and `declaredBoundType` are `exposure-unbounded`, because nobody can limit who copies a public record.
 
 ## 2. Required-when rules
 
@@ -16,7 +16,9 @@ Controlled fields (`recordType`, `governanceEvent`, `boundType`, `provenanceStat
 - A `crossing-completion` carries `chainReference` naming its `crossing-intent`.
 - `provenanceStatusBasis` is present when `provenanceStatus` is not `asserted`.
 - `supersededBy` is present when `provenanceStatus` is `superseded`.
-- `chainDepth` and `lineageAnchorType` are present when `chainReference` is present.
+- `chainDepth` and `lineageAnchorType` are present when `chainReference` is present. `chainDepth` is one more than that of the record `chainReference` names, which counts as 0 when it has none.
+- `governanceEvent` is `substrate-crossing` on a `crossing-intent` and a `crossing-completion`.
+- `regimeAcknowledgment`, `grantReference` and `sourceDocumentCID` are not empty.
 
 ## 3. Signatures
 
@@ -45,7 +47,14 @@ Every conformant record carries `salt`: at least 16 bytes, generated fresh at ra
 
 If the content that landed does not give the authorized digest, it is not what was authorized. The `crossing-completion` is still emitted and records what landed, but it is not a valid completion and leaves the chain open. An emitter that delivers or publishes it says so.
 
-The target named by a completion is in the repository of the intent's `targetDID` and in the collection named by `targetLexicon`. A completion is not dated before its intent.
+The target named by a completion is in the repository of the intent's `targetDID` and in the collection named by `targetLexicon`.
+
+**Dates.** All dates are author-declared, and a record whose dates contradict each other is not conformant:
+
+- Neither the completion's `emittedAt` nor its `completedAt` is earlier than the intent's `emittedAt`.
+- `gateCheckedAt` is not later than the intent's `emittedAt`.
+- `completedAt` is not later than the completion's `emittedAt`, and not earlier than `crossingGrantHorizon` when the intent has one.
+- `emittedAt` is not later than the time of the check. A checker may allow a few minutes for clocks that differ.
 
 **Whose target it is.** The target of a public crossing is in the emitter's own repository, or the `crossing-completion` carries an inline countersignature from the owner of the repository it is in: `role: counterparty`, with a `key` that belongs to that repository's DID. Without one, the completion is not conformant, because anyone could name a stranger's record as their own crossing. A remote countersignature does not meet this rule yet (§3).
 
@@ -77,6 +86,29 @@ A change in who can see data, where the data itself does not move, is not yet co
 ## 9. Content
 
 A record never contains the content that crossed; only digests and references.
+
+## 10. What a checker reports
+
+A checker reports one overall result, and says which checks led to it:
+
+- **FAIL**: a signature does not verify, or a rule here is broken.
+- **INCOMPLETE**: nothing failed, but a check these rules call for could not be made.
+- **PASS**: every check these rules call for was made, and none failed.
+
+A result covers what the records show. A PASS does not show that the emitter's statements are true.
+
+These cases are INCOMPLETE:
+
+- The target can't be read, no longer exists, or no longer has the CID in `crossingTargetCID`. The records can't show whether it was changed later or never matched. This does not make the completion non-conformant.
+- The intent is available, but no digest rule is defined for the target's lexicon, so the content could not be compared with what was authorized.
+- The record is a public `crossing-intent`, and no completion that links to it is found in the emitter's repository (§5).
+
+These cases do not change the result, and a checker states them:
+
+- The intent of a completion is not published. §5 allows this, so its absence is not an unmade check. The checker says that the link, the grantor and what was authorized were not checked.
+- `provenanceStatus` is `confirmed`, `contested` or `superseded`. The record is still what its emitter signed.
+- The record has fields the lexicon does not define, or a signature `role` that is not registered.
+- An entry in `signatures` is not an inline signature, or a record other than a `crossing-completion` has a `chainReference`. The checker says that it did not check them.
 
 ## Known limits
 

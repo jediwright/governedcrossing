@@ -29,9 +29,9 @@ It reports three results:
 |---|---|
 | Signature | Each inline signature, against the key in the signer's DID document. Other entries in `signatures` are noted, not checked. |
 | Rules | The lexicon and the `CONFORMANCE.md` rules that can be checked from outside. For a completion, also its intent, the link between them, and whether the content that landed gives the digest the intent authorized. An intent that is not published is noted, and is not a failure. A target in someone else's repository fails unless its owner countersigned the completion. |
-| Target | For a completion, whether the record at `crossingTargetURI` still has the CID the completion names. If not, it was changed after the crossing or never matched, and the verifier can't tell which. |
+| Target | For a completion, whether the record at `crossingTargetURI` still has the CID the completion names. If not, it was changed after the crossing or never matched. The verifier can't tell which, so it reports CHANGED. |
 
-It exits with 0 if everything passes, 1 if something fails, and 3 if the target, or the repository that would hold the intent, could not be read. A pass does not show that the emitter's statements are true.
+The overall result is PASS, FAIL or INCOMPLETE, as `CONFORMANCE.md` section 10 defines them, with exit codes 0, 1 and 3. A pass does not show that the emitter's statements are true.
 
 To check an intent that its emitter gave you privately, add `--intent <file>` to the same command, with the completion's address. It checks the intent's signature, that the completion links to it, and that the content that landed is what it authorized. The file is read locally and is not sent anywhere.
 

@@ -5,7 +5,7 @@
     "signature": "PASS",
     "rules": "PASS",
     "target": "PASS",
-    "overall": "PASS"
+    "overall": "INCOMPLETE"
   },
   "subject": {
     "$type": "org.governedcrossing.temp.crossingRecord",

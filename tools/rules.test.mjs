@@ -40,6 +40,7 @@ const verify = (v, { record = v.subject, repo = EMITTER, collection = RECORD_NSI
     didDocument: async (did) => { if (!v.didDocuments[did]) throw new Error(`no DID document for ${did}`); return v.didDocuments[did]; },
     getRecord: async (uri) => v.targets[uri] ?? null,
     findRecord: find ?? (async (did, id) => ({ record: records[did]?.find((r) => r.recordId === id) ?? null, searched: records[did]?.length ?? 0 })),
+    findCompletion: find ?? (async (did, id, cid) => ({ record: records[did]?.find((r) => r.chainReference?.recordId === id && r.chainReference.cid === cid) ?? null, searched: records[did]?.length ?? 0 })),
   });
 const failed = (out) => [...out.items.signature, ...out.items.rules].filter((i) => i.status === 'fail').map((i) => i.rule);
 const fails = (out, rule) => {
@@ -66,6 +67,14 @@ const COMPLETION_CASES = [
   ['supersededBy is present', { completion: (c) => { c.provenanceStatus = 'superseded'; c.provenanceStatusBasis = 'Replaced.'; } }],
   ['salt is at least 16 bytes', { completion: (c) => { c.salt = { $bytes: b64(new Uint8Array(15)) }; } }],
   ['declaredBoundType equals boundType', { intent: (i) => { i.crossingIntent.declaredBoundType = 'attestation'; } }],
+  ['governanceEvent is substrate-crossing', { completion: (c) => { c.governanceEvent = 'gate-check'; } }],
+  ['governanceEvent is substrate-crossing', { intent: (i) => { i.governanceEvent = 'gate-check'; } }],
+  ['chainDepth is one more than the intent\'s', { completion: (c) => { c.chainDepth = 2; } }],
+  ['emittedAt is not in the future', { completion: (c) => { c.emittedAt = '2099-01-01T00:00:00.000Z'; } }],
+  ['the gate was not checked after the intent was written', { intent: (i) => { i.crossingIntent.gateCheckedAt = '2026-12-30T17:00:01.001Z'; } }],
+  ['the completion is not dated before the crossing it reports', { completion: (c) => { c.crossingCompletion.completedAt = '2026-12-30T17:00:02.001Z'; } }],
+  ['the crossing did not complete before crossingGrantHorizon', { intent: (i) => { i.crossingIntent.crossingGrantHorizon = '2026-12-30T17:00:02.001Z'; } }],
+  ...['regimeAcknowledgment', 'grantReference', 'sourceDocumentCID'].map((field) => [`crossingIntent.${field} is not empty`, { intent: (i) => { i.crossingIntent[field] = ' '; } }]),
   ['the crossing completed', { completion: (c) => { c.crossingCompletion.crossingOutcome = 'failed'; } }],
   ['the linked record is a crossing-intent', { intent: (i) => { i.recordType = 'provenance'; delete i.crossingIntent; } }],
   ['both records have the same emitter', { intent: (i) => { i.emittedBy = OTHER; } }],
@@ -215,7 +224,7 @@ test('a copy in another repository is checked against the intent in the emitter\
 test('the result is incomplete when the emitter\'s repository can\'t be searched', async () => {
   const out = await verify(await make(), { find: async () => { throw new Error('unreachable'); } });
   assert.equal(out.overall, 'INCOMPLETE');
-  noted(out, 'could not be searched for the intent (unreachable)');
+  assert.ok(out.items.rules.some((i) => i.status === 'not checked' && i.rule.includes('could not be searched for the intent (unreachable)')));
 });
 
 test('a target in someone else\'s repository needs its owner\'s countersignature on the completion', async () => {
@@ -281,4 +290,23 @@ test('text in a record can\'t control the terminal', async () => {
   assert.equal(run.status, 1, run.stderr);
   assert.ok(!run.stdout.includes('\u001b'));
   assert.deepEqual(run.stdout.match(/^RESULT: .*$/gm), ['RESULT: FAIL']);
+});
+
+test('an intent passes once a completion that links to it is published', async () => {
+  const v = await make();
+  const intent = intentOf(v);
+  const out = await verify(v, { record: intent });
+  assert.equal(out.overall, 'PASS');
+  noted(out, `completion ${v.subject.recordId} links to this intent`);
+  assert.equal((await verify(v, { record: intent, records: { [EMITTER]: [intent] } })).overall, 'INCOMPLETE');
+  assert.equal((await verify(v, { record: intent, find: async () => { throw new Error('unreachable'); } })).overall, 'INCOMPLETE');
+});
+
+test('undefined fields and unregistered signature roles are noted', async () => {
+  const v = await make({ completion: (c) => { c.extra = 1; c.crossingCompletion.more = 2; } });
+  v.subject.signatures.push(await signedBy(v.subject, otherKey, `${OTHER}#key`, 'observer'));
+  const out = await verify(v);
+  assert.equal(out.overall, 'PASS');
+  noted(out, 'does not define these fields: extra, more');
+  noted(out, 'the signature role observer is not registered');
 });

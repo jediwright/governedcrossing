@@ -14,6 +14,9 @@ export const offline = (v) => ({
   didDocument: async (did) => { if (!v.didDocuments[did]) throw new Error(`no DID document for ${did}`); return v.didDocuments[did]; },
   getRecord: async (uri) => v.targets[uri] ?? null,
   findRecord: async (_did, recordId) => ({ record: v.published.find((r) => r.recordId === recordId) ?? null, searched: v.published.length }),
+  findCompletion: async (_did, recordId, cid) => ({
+    record: v.published.find((r) => r.chainReference?.recordId === recordId && r.chainReference.cid === cid) ?? null, searched: v.published.length,
+  }),
 });
 
 for (const v of vectors) {

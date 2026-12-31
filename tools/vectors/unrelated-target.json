@@ -4,7 +4,7 @@
   "expect": {
     "signature": "PASS",
     "rules": "FAIL",
-    "target": "FAIL",
+    "target": "CHANGED",
     "overall": "FAIL"
   },
   "subject": {

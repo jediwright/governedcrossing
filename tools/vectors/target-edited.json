@@ -4,8 +4,8 @@
   "expect": {
     "signature": "PASS",
     "rules": "PASS",
-    "target": "FAIL",
-    "overall": "FAIL"
+    "target": "CHANGED",
+    "overall": "INCOMPLETE"
   },
   "subject": {
     "$type": "org.governedcrossing.temp.crossingRecord",

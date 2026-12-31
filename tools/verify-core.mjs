@@ -4,7 +4,7 @@
 import { base58btc } from 'multiformats/bases/base58';
 import { p256 } from '@noble/curves/p256';
 import { secp256k1 } from '@noble/curves/secp256k1';
-import { RECORD_NSID, SIGNATURE_TYPE, recordCid, signedCid, unb64 } from './lib.mjs';
+import { RECORD_NSID, SIGNATURE_TYPE, linkCid, recordCid, signedCid, unb64 } from './lib.mjs';
 import { checkContent, checkPairAsync, checkRecord, isPublicAtUri, loadLexicons, signaturesOf } from './rules.mjs';
 
 function keyFromDocument(doc, keyRef) {
@@ -52,6 +52,7 @@ const summary = (items) => (items.some((i) => i.status === 'fail') ? 'FAIL' : 'P
  * net.didDocument(did), net.getRecord(uri) -> value or null when it does not
  * exist, net.findRecord(did, recordId) -> { record, searched }. A copy can be in
  * any repository, so the intent is looked up in the emitter's.
+ * net.findCompletion(did, recordId, cid) -> the same, for a completion that links to that intent.
  * `privateIntent` is an intent received from the emitter. It is used in place
  * of a published one.
  */
@@ -62,13 +63,13 @@ export async function verifyRecord({ record, repo, collection, privateIntent = n
   rules.push(...checkRecord(record, lex).map((r) => ({ ...r, rule: `${record.recordType}: ${r.rule}` })));
   if (repo !== record.emittedBy) rules.push({ status: 'note', rule: `this copy is in the repository of ${repo}, not the emitter's`, detail: '' });
   let intent = null;
-  let unread = null;
   if (privateIntent && record.recordType !== 'crossing-completion') throw new Error('An intent can be checked only against a completion.');
   let target = { status: 'n/a', detail: 'only a completion names a target' };
 
   if (record.recordType === 'crossing-completion') {
     const upstreamId = record.chainReference?.recordId;
     let searched = 0;
+    let unread = null;
     if (privateIntent) intent = privateIntent;
     else if (upstreamId) {
       try {
@@ -82,7 +83,7 @@ export async function verifyRecord({ record, repo, collection, privateIntent = n
       rules.push(...checkRecord(intent, lex).map((r) => ({ ...r, rule: `${intent.recordType}: ${r.rule}` })));
       rules.push(...await checkPairAsync(record, intent));
     } else if (unread) {
-      rules.push({ status: 'note', rule: `the emitter's repository could not be searched for the intent (${unread}), so the link, the grantor and what was authorized were not checked`, detail: '' });
+      rules.push({ status: 'not checked', rule: `the emitter's repository could not be searched for the intent (${unread}), so the link, the grantor and what was authorized were not checked`, detail: '' });
     } else if (upstreamId) {
       rules.push({ status: 'note', rule: `the intent is not published (${searched} records searched), so the link, the grantor and what was authorized were not checked`, detail: '' });
     }
@@ -98,7 +99,7 @@ export async function verifyRecord({ record, repo, collection, privateIntent = n
           const now = (await recordCid(value)).toString();
           target = now === cid
             ? { status: 'PASS', detail: `${uri} has the CID the completion names` }
-            : { status: 'FAIL', detail: `${uri} is now ${now}. It was changed after the crossing, or never matched` };
+            : { status: 'CHANGED', detail: `${uri} is now ${now}. It was changed after the crossing, or never matched` };
           // Only the record that landed can be compared with what was authorized.
           if (now === cid) rules.push(...checkContent(record, intent, value));
         }
@@ -108,8 +109,20 @@ export async function verifyRecord({ record, repo, collection, privateIntent = n
     }
   }
 
+  if (record.recordType === 'crossing-intent') {
+    let problem = null;
+    try {
+      const { record: completion, searched } = await net.findCompletion(record.emittedBy, record.recordId, (await linkCid(record)).toString());
+      if (!completion) problem = `no completion that links to this intent is published (${searched} records searched). An intent is published only once its crossing completed`;
+      else rules.push({ status: 'note', rule: `completion ${completion.recordId} links to this intent. Check it by its own address`, detail: '' });
+    } catch (e) {
+      problem = `the emitter's repository could not be searched for a completion (${e.message})`;
+    }
+    if (problem) rules.push({ status: 'not checked', rule: problem, detail: '' });
+  }
+
   const result = { signature: summary(signature), rules: summary(rules), target: target.status };
   const failed = Object.values(result).includes('FAIL');
-  const incomplete = unread !== null || ['NOT FOUND', 'UNREADABLE', 'NOT CHECKED'].includes(target.status);
+  const incomplete = rules.some((i) => i.status === 'not checked') || ['CHANGED', 'NOT FOUND', 'UNREADABLE', 'NOT CHECKED'].includes(target.status);
   return { ...result, overall: failed ? 'FAIL' : incomplete ? 'INCOMPLETE' : 'PASS', items: { signature, rules }, targetDetail: target.detail };
 }

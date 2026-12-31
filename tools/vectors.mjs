@@ -97,7 +97,7 @@ async function baseCompletion() {
 }
 
 /** Changes are made before signing, except afterSigning. */
-export async function build({ name, about, expect, intent: editIntent, completion: editCompletion, afterSigning, targets, countersign = false, publishIntent = true, documents = didDocuments }) {
+export async function build({ name, about, expect, intent: editIntent, completion: editCompletion, afterSigning, targets, countersign = false, publishIntent = true, documents = didDocuments, intentIsSubject = false }) {
   const i = await baseIntent();
   await editIntent?.(i);
   const intent = await sign(i);
@@ -107,7 +107,7 @@ export async function build({ name, about, expect, intent: editIntent, completio
   const completion = await sign(c);
   if (countersign) completion.signatures.push(await signature(completion, OWNER, 'counterparty', ownerSecret));
   afterSigning?.({ intent, completion });
-  return { name, about, expect, subject: completion, repository: EMITTER, published: publishIntent ? [intent, completion] : [completion], targets: targets ?? { [TARGET]: entry }, didDocuments: documents };
+  return { name, about, expect, subject: intentIsSubject ? intent : completion, repository: EMITTER, published: intentIsSubject ? [intent] : publishIntent ? [intent, completion] : [completion], targets: targets ?? { [TARGET]: entry }, didDocuments: documents };
 }
 
 const PASS = { signature: 'PASS', rules: 'PASS', target: 'PASS', overall: 'PASS' };
@@ -124,7 +124,7 @@ export const CASES = [
   { name: 'completion-before-intent', about: 'The completion is dated before its intent.', expect: RULES, completion: (c) => { c.emittedAt = '2020-01-01T00:00:00.000Z'; c.crossingCompletion.completedAt = c.emittedAt; } },
   { name: 'wrong-link', about: 'The link CID is not the CID of the intent.', expect: RULES, completion: (c) => { c.chainReference.cid = c.crossingCompletion.crossingTargetCID; } },
   {
-    name: 'unrelated-target', about: 'The completion names a record in another repository.', expect: { ...RULES, target: 'FAIL' },
+    name: 'unrelated-target', about: 'The completion names a record in another repository.', expect: { ...RULES, target: 'CHANGED' },
     completion: (c) => { c.crossingCompletion.crossingTargetURI = 'at://did:web:other.example/app.bsky.feed.post/x'; },
     targets: { 'at://did:web:other.example/app.bsky.feed.post/x': { $type: 'app.bsky.feed.post', text: 'Unrelated', createdAt: '2026-12-30T17:00:00.000Z' } },
   },
@@ -133,10 +133,10 @@ export const CASES = [
     completion: async (c) => { c.crossingCompletion.crossingTargetCID = (await recordCid({ ...entry, content: 'Something else.' })).toString(); },
     targets: { [TARGET]: { ...entry, content: 'Something else.' } },
   },
-  { name: 'target-edited', about: 'The target was edited after the crossing.', expect: { ...PASS, target: 'FAIL', overall: 'FAIL' }, targets: { [TARGET]: { ...entry, content: 'Edited later.' } } },
+  { name: 'target-edited', about: 'The target was edited after the crossing.', expect: { ...PASS, target: 'CHANGED', overall: 'INCOMPLETE' }, targets: { [TARGET]: { ...entry, content: 'Edited later.' } } },
   { name: 'source-missing', about: 'The intent does not name its source.', expect: RULES, intent: (i) => { delete i.crossingIntent.sourceDocumentURI; } },
   {
-    name: 'no-digest-rule', about: 'No digest rule is defined for the target lexicon, so the content is not compared.', expect: PASS,
+    name: 'no-digest-rule', about: 'No digest rule is defined for the target lexicon, so the content is not compared.', expect: { ...PASS, overall: 'INCOMPLETE' },
     intent: (i) => { i.crossingIntent.targetLexicon = 'com.example.note'; },
     completion: async (c) => { c.crossingCompletion.crossingTargetURI = NOTE; c.crossingCompletion.crossingTargetCID = (await recordCid(note)).toString(); },
     targets: { [NOTE]: note },
@@ -149,6 +149,7 @@ export const CASES = [
     name: 'countersigned-target', about: 'The target is in someone else\'s repository, and its owner countersigned the completion.', expect: PASS, documents: withOwner, countersign: true,
     intent: (i) => { i.crossingIntent.targetDID = OWNER; }, completion: (c) => { c.crossingCompletion.crossingTargetURI = OWNED; }, targets: { [OWNED]: entry },
   },
+  { name: 'intent-without-completion', about: 'An intent is published, and no completion links to it.', expect: { ...PASS, target: 'n/a', overall: 'INCOMPLETE' }, intentIsSubject: true },
   { name: 'target-deleted', about: 'The target no longer exists.', expect: { ...PASS, target: 'NOT FOUND', overall: 'INCOMPLETE' }, targets: {} },
 ];
 

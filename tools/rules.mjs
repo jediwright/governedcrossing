@@ -40,12 +40,16 @@ export function loadLexicons() {
 
 const { docs } = loadLexicons();
 const RECORD = docs['crossingRecord.json'].defs.main.record.properties;
-const INTENT = docs['defs.json'].defs.crossingIntent.properties;
+const DEFS = docs['defs.json'].defs;
+const INTENT = DEFS.crossingIntent.properties;
+const CLOCK_ALLOWANCE_MS = 5 * 60 * 1000;
 
 const collector = () => {
   const out = [];
   const add = (rule, ok, detail = '') => out.push({ rule, status: ok ? 'pass' : 'fail', detail: String(detail ?? '') });
   add.note = (rule) => out.push({ rule, status: 'note', detail: '' });
+  // A check the rules call for that could not be made. The overall result is then INCOMPLETE.
+  add.unchecked = (rule) => out.push({ rule, status: 'not checked', detail: '' });
   add.out = out;
   return add;
 };
@@ -88,6 +92,19 @@ export function checkRecord(record, lex) {
   if (record.provenanceStatus !== 'asserted') add.note(`the emitter marks this record as ${record.provenanceStatus}`);
   if (record.provenanceStatus === 'superseded') add('supersededBy is present', !!record.supersededBy);
 
+  if (ci || cc) add('governanceEvent is substrate-crossing', record.governanceEvent === 'substrate-crossing', record.governanceEvent);
+
+  // Section 5
+  add('emittedAt is not in the future', Date.parse(record.emittedAt) <= Date.now() + CLOCK_ALLOWANCE_MS, record.emittedAt);
+
+  // Section 10
+  const undefinedFields = [[record, RECORD], [ci, INTENT], [cc, DEFS.crossingCompletion.properties], [record.chainReference, DEFS.recordRef.properties]]
+    .flatMap(([value, known]) => Object.keys(value && typeof value === 'object' ? value : {}).filter((k) => k !== '$type' && !Object.hasOwn(known, k)));
+  if (undefinedFields.length) add.note(`the lexicon does not define these fields: ${undefinedFields.join(', ')}`);
+  for (const { role } of signaturesOf(record).filter((s) => s.$type === SIGNATURE_TYPE)) {
+    if (role !== undefined && !DEFS.signature.properties.role.knownValues.includes(role)) add.note(`the signature role ${role} is not registered`);
+  }
+
   // Section 3
   add('carries an emitter signature',
     signaturesOf(record).some((s) => s.$type === SIGNATURE_TYPE && s.role === 'emitter'));
@@ -107,11 +124,16 @@ export function checkRecord(record, lex) {
       add(`crossingIntent.${field} is a registered value`, INTENT[field].knownValues.includes(ci[field]), ci[field]);
     }
     add('the gate passed (a blocked gate check is never published)', ci.gateResult === 'pass', ci.gateResult);
+    for (const field of ['regimeAcknowledgment', 'grantReference', 'sourceDocumentCID']) {
+      add(`crossingIntent.${field} is not empty`, typeof ci[field] === 'string' && ci[field].trim() !== '');
+    }
+    add('the gate was not checked after the intent was written', Date.parse(ci.gateCheckedAt) <= Date.parse(record.emittedAt), ci.gateCheckedAt);
     if (ci.grantorDID !== record.emittedBy) add.note('grantorDID is the emitter\'s statement, which this check does not confirm');
     add('declaredBoundType equals boundType', ci.declaredBoundType === record.boundType);
   }
   if (cc) {
     add('the crossing completed', cc.crossingOutcome === 'completed', cc.crossingOutcome);
+    add('the completion is not dated before the crossing it reports', Date.parse(cc.completedAt) <= Date.parse(record.emittedAt), cc.completedAt);
     if (isPublicAtUri(cc.crossingTargetURI)) {
       add('a public write claims exposure-unbounded', record.boundType === 'exposure-unbounded', record.boundType);
       const [repo] = cc.crossingTargetURI.slice('at://'.length).split('/');
@@ -138,12 +160,16 @@ export function checkPair(completion, intent) {
   add('both records have the same emitter', completion.emittedBy === intent.emittedBy);
   add('both records make the same exposure claim', completion.boundType === intent.boundType);
   add('the two salts differ', Buffer.compare(saltOf(completion), saltOf(intent)) !== 0);
+  add('chainDepth is one more than the intent\'s', completion.chainDepth === (intent.chainDepth ?? 0) + 1, completion.chainDepth);
   const ci = intent.crossingIntent;
   const cc = completion.crossingCompletion;
   if (!ci || !cc) return add.out;
   const before = Date.parse(intent.emittedAt);
   add('the completion is not dated before the intent',
     Date.parse(completion.emittedAt) >= before && Date.parse(cc.completedAt) >= before, `${intent.emittedAt} then ${cc.completedAt}`);
+  if (ci.crossingGrantHorizon !== undefined) {
+    add('the crossing did not complete before crossingGrantHorizon', Date.parse(cc.completedAt) >= Date.parse(ci.crossingGrantHorizon), ci.crossingGrantHorizon);
+  }
   if (isPublicAtUri(cc.crossingTargetURI)) {
     const [repo, collection] = cc.crossingTargetURI.slice('at://'.length).split('/');
     add('the target is in the authorized repository and collection',
@@ -164,6 +190,6 @@ export function checkContent(completion, intent, target) {
   if (!intent) return add.out;
   const digest = contentDigest({ ...target, $type: collection });
   if (digest) add('the content that landed is what was authorized', digest === intent.crossingIntent?.authorizedContentDigest, digest);
-  else add.note(`no digest rule is defined for ${collection}, so the authorized content was not checked`);
+  else add.unchecked(`no digest rule is defined for ${collection}, so the content was not compared with what was authorized`);
   return add.out;
 }
