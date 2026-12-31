@@ -89,3 +89,5 @@ A record never contains the content that crossed; only digests and references.
 - Whoever is given a private intent holds lasting, signed proof of what it says about the source, and can pass it on. The proof is of the emitter's statement, not of its truth.
 - Nothing in a record shows whether the owner of a private source agreed to a private intent being shown.
 - These rules do not yet say when a published intent may name a public source that belongs to someone else.
+- A record makes no claim that its source was kept, or that the source's address still leads to anything.
+- Public records can't show that an intent was written before the record that crossed. The times are author-declared, and a completion's link to its intent shows only that the intent existed when the completion was signed. If the record that crossed carries a hash of its intent, someone given that intent can check the order. If it carries none, as when these tools publish from a private source, nobody can confirm the order from the records, even with the intent in hand.

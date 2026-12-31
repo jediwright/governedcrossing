@@ -30,6 +30,8 @@ One public crossing, recorded as an intent and a completion. Published 2 October
 
 The crossing code wrote an intent before the entry was published, and a completion after the publish succeeded. Both were then put into this record format and signed, about eight minutes after the crossing; the completion links back to the intent. The timestamps inside the records are the emitter's own declaration of when each was first written. The published records are copies; the signed originals stay on the emitter's own system.
 
+The public records can't show that the intent came before the entry. That order is the emitter's statement. The entry carries a hash of the original intent, so only someone given that original could check it.
+
 **Check them yourself**
 
 1. Open either record in any PDS browser, or fetch it with `com.atproto.repo.getRecord`.
@@ -38,7 +40,7 @@ The crossing code wrote an intent before the entry was published, and a completi
 
 **What has and has not been verified**
 
-The signatures follow the ATProtocol Attestation Specification v1.0 and `CONFORMANCE.md` section 3. They verify with the code in `tools/`, which is this project's own code, and with one independent tool: `atproto-attestation-verify` built from the [atproto-crates](https://tangled.org/ngerakines.me/atproto-crates) repository at commit `e63a87bb` (version 0.15.0-rc.5) reports both records as verified. Version 0.14.5, the latest on crates.io on 2 October 2026, rejects them. The two versions differ on how a `bytes` field outside `signatures` enters the signed CID: these records use a CBOR byte string, as in the AT Protocol data model; 0.14.5 uses the JSON `{"$bytes": …}` map. Every record here carries a `bytes` salt, so the two give different CIDs. From 0.15.0-rc.5 the tool uses the data-model form, and its README says so. Until 0.15 is published, build the verifier from source to check these records independently. The tool's README cites a separate specification text, [badge.blue](https://badge.blue). These records differ from it on two points: the signature is base64 without padding, where badge.blue writes padding, and the signature entry has no `cid` field, where badge.blue adds one. Neither stops the records verifying: badge.blue tells decoders to accept unpadded input, and the verifier recomputes the CID and does not read a stored one. Whether these lexicons should adopt both is open for their next revision.
+The signatures follow the ATProtocol Attestation Specification v1.0 and `CONFORMANCE.md` section 3. They verify with the code in `tools/`, which is this project's own code, and with one independent tool: `atproto-attestation-verify` built from the [atproto-crates](https://tangled.org/ngerakines.me/atproto-crates) repository at commit `e63a87bb` (version 0.15.0-rc.5) reports both records as verified. Version 0.14.5, the latest on crates.io on 2 October 2026, rejects them. The two versions differ on how a `bytes` field outside `signatures` enters the signed CID: these records use a CBOR byte string, as in the AT Protocol data model; 0.14.5 uses the JSON `{"$bytes": …}` map. Every record here carries a `bytes` salt, so the two give different CIDs. From 0.15.0-rc.5 the tool uses the data-model form, and its README says so. Version 0.15.0 is now on crates.io and verifies both records, so there is no need to build from source. The tool's README cites a separate specification text, [badge.blue](https://badge.blue). These records differ from it on two points: the signature is base64 without padding, where badge.blue writes padding, and the signature entry has no `cid` field, where badge.blue adds one. Neither stops the records verifying: badge.blue tells decoders to accept unpadded input, and the verifier recomputes the CID and does not read a stored one. Whether these lexicons should adopt both is open for their next revision.
 
 The host accepted both records without validating them and reported the validation status as `unknown`, which is what the reference server does for a lexicon it does not have built in. The records were validated against the lexicons in this repository before they were published.
 
@@ -57,7 +59,7 @@ I set up the index and wrote the queries and checks, so this is not independent 
 
 - Made against the lexicons at commit `cef92b4`. The `temp` lexicons are drafts. When they change, a new pair will be added and this one marked superseded; it will not be deleted.
 - The entry's title carries the emitter's local date, 1 October. Record timestamps are UTC.
-- The crossing ran on prototype code from [`jediwright/employment-seam`](https://github.com/jediwright/employment-seam) at commit `fb05ea1`. The `keyhive:` and `automerge:` values in the intent name the software that held the source document.
+- The crossing ran on prototype code from [`jediwright/employment-seam`](https://github.com/jediwright/employment-seam) at commit `fb05ea1`. The `keyhive:` and `automerge:` values in the intent name the software that held the source document. That document was held in memory only and was not kept, so those addresses no longer lead to anything.
 - The account is hosted, so the intent declares `identityCustodyClass: provider-custodied`.
 
 ### A completion published alone
@@ -75,9 +77,10 @@ To check it, run `npm run verify -- <completion AT-URI>` in [`tools/`](tools/). 
 What this example does not show:
 
 - The public record does not prove that the source was private, or who approved the crossing. It shows that an unpublished intent exists.
+- Neither the public record nor the private intent can show that the intent was written before the entry was published. The entry says it was, but that is the emitter's statement. To protect the source, the entry carries no hash of the intent, so even someone given the intent can't confirm the order.
 - The text was finished first. The tools copied it, with private notes, into a new access-controlled document when they ran.
 - Permission was granted and checked between two identities controlled by the same person, on one machine.
-- The checks were run with this project's own tools. No independent tool has checked this record yet.
+- The rules and the target were checked only with this project's own tools. The signature also verifies with an independent tool, `atproto-attestation-verify` 0.15.0, which I ran on 31 December 2026.
 
 ## Principles
 
