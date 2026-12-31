@@ -30,6 +30,7 @@ Step 1 has two test modes. `--dry-run` signs in and runs the whole path, but the
 ## Setup
 
 - Node 22 or later. Run `npm ci` in this folder.
+- `package.json` sets `zod` to 4.6.7, because the version `@atproto/lexicon` asks for has a known memory-exhaustion issue ([GHSA-mrhx-c7xc-m3w5](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5)). Remove the override once `@atproto/lexicon` moves to a fixed version.
 - A clone of [`jediwright/employment-seam`](https://github.com/jediwright/employment-seam) at commit `fb05ea1`, with `npm ci` run in its `substrate-crossing` folder and a `.env` there holding the account handle and an App Password. Point `EMPLOYMENT_SEAM_DIR` at the clone. Step 1 uses that code in place and refuses to run if the clone is at another commit or has uncommitted or untracked files.
 - A store folder outside any git repository. The default is `~/governedcrossing-store`; set `GC_STORE_DIR` to change it. The signed records in the store are the canonical copies. What is published is a copy.
 
