@@ -18,6 +18,16 @@ In draft: [`drafts/access-change.md`](drafts/access-change.md), a design for rec
 
 Two crossings, both published from a project test account: one with a source made to be shown, and one with a private source.
 
+### What the checker's answers mean
+
+The verifier in [`tools/`](tools/) gives one of three answers. [`CONFORMANCE.md`](CONFORMANCE.md) section 10 defines them in full.
+
+- **PASS**: every check the rules call for was made, and none failed.
+- **INCOMPLETE**: nothing failed, but a check the rules call for could not be made. For example, the entry was edited or deleted after it crossed.
+- **FAIL**: a signature does not verify, or a rule is broken.
+
+A PASS does not show that the emitter's statements are true.
+
 ### A public intent and completion
 
 One public crossing, recorded as an intent and a completion. Published 2 October 2026 (UTC).
@@ -88,6 +98,7 @@ What this example does not show:
 - **A public copy discloses no more than the crossing did.** When a crossing is itself public, the full record may be published. When it is private, at most a small commitment is published (a fingerprint of the record, who issued it, and when); the full record travels privately to the other party.
 - **A private source can stay private.** When something from a private place is published, the completion can be published without the intent that names the source. The intent stays with the emitter.
 - **Crossings that did not go through leave no public trace.** Nothing is published about a blocked crossing, or about one whose act the emitter has not seen succeed. The record stays with the party.
+- **You can't claim someone else's post.** A public crossing counts only if the record that crossed is in the emitter's own repository, or that repository's owner has signed the completion too.
 - **Records are signed and non-repudiable.** Every record carries its emitter's signature, following the [ATProtocol Attestation Specification v1.0](https://tangled.org/strings/ngerakines.me/3m3fy2xuahc22). This is a deliberate difference from permissioned spaces, which are designed to be deniable.
 - **Records describe what crossed; they never contain it.** A record carries digests and references only.
 - **Exposure claims are upper bounds.** Once data crosses into a globally indexed system, nobody can promise it will not be copied. Records say so (`exposure-unbounded`) instead of claiming more control than exists.
@@ -106,7 +117,7 @@ index-trial/            queries and checker from the December 2026 index trial
 
 ## Relation to the vocabulary
 
-The lexicons list every value currently registered for the vocabulary's controlled fields. The published vocabulary page lists an earlier subset and is being updated.
+The lexicons list every value currently registered for the vocabulary's controlled fields. The published vocabulary page lists an earlier subset and is being updated. Until it lists them all, use the values in the lexicons.
 
 ## License
 

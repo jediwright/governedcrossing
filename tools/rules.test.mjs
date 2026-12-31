@@ -154,9 +154,11 @@ test('the link CID ignores signatures, status and $type, and nothing else', asyn
   }
 });
 
-test('the content digest of an entry with no createdAt uses null', () => {
+test('the content digest of an entry with no title or createdAt uses null', () => {
   const { createdAt, ...undated } = entry;
   assert.equal(contentDigest(undated), createHash('sha256').update('["Test entry","A test entry.",null]').digest('hex'));
+  const { title, ...untitled } = entry;
+  assert.equal(contentDigest(untitled), createHash('sha256').update('[null,"A test entry.","2026-12-30T17:00:00.000Z"]').digest('hex'));
 });
 
 const noted = (out, text) => assert.ok([...out.items.signature, ...out.items.rules].some((i) => i.status === 'note' && i.rule.includes(text)), `expected a note: ${text}`);
