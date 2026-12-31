@@ -12,7 +12,7 @@ The record's meaning is defined by the [`seam:CrossingRecord` vocabulary](https:
 
 Draft. The first binding is a set of AT Protocol lexicons in the `org.governedcrossing.temp.*` namespace. Anything under `temp` may change without notice. Stable `org.governedcrossing.*` names will be published separately and will not be implied by use of the drafts.
 
-Open for feedback: [`drafts/access-change.md`](drafts/access-change.md), a draft for recording access changes. Files in `drafts/` are not part of the specification.
+In draft: [`drafts/access-change.md`](drafts/access-change.md), a design for recording access changes. Its feedback window closed on 26 October 2026, and feedback is still welcome. Files in `drafts/` are not part of the specification.
 
 ## Live examples
 

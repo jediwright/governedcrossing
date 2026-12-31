@@ -7,7 +7,7 @@
 - **What this is.** A proposed design for recording a change in who can see or act on data where the data itself does not move (an access change): new lexicon definitions and properties (Appendix A) and new conformance wording (Appendix B). It is written against the repository as of [`b5723e3`](https://github.com/jediwright/governedcrossing/tree/b5723e3dcf9940bd9ff6b352870e1ce934aa7bac).
 - **Review so far.** Internal review only; no independent review. Four points have had no review at all: Q1 to Q4 below. Q5 rests on a reading of another project's source code that has not been tested at runtime.
 - **Before adoption it waits on** two things: this feedback window, and registration of its new values in the vocabulary (see the [README](../README.md#relation-to-the-vocabulary)). After that, this file is either replaced by adopted text in the lexicons and `CONFORMANCE.md`, or marked withdrawn here. It will not be deleted without notice.
-- **Feedback window.** Open until **Monday 26 October 2026, end of day US Eastern**. The window may be extended if people ask for more time; it will not be shortened. Prepared 2026-09-27.
+- **Feedback window.** Closed on Monday 26 October 2026, end of day US Eastern. Feedback is still welcome. Prepared 2026-09-27.
 - **Changed after posting.** 2026-09-27: Q5's first point was narrowed. It now says the person giving access must already hold the group on their own system, and that the document's key reaches only the group's members whose prekeys they hold, not necessarily every member. No other text changed.
 
 **Open questions**
