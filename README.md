@@ -1,6 +1,6 @@
 # Governed Crossing
 
-A governed crossing record is evidence that data crossed from a person's own system into shared infrastructure: what was authorized to cross, by whom, when, under what exposure claim, and where it landed. This repository holds the ways that record is written down (bindings), the rules a record must meet beyond its schema (conformance), and, in time, test vectors and a reference verifier.
+A governed crossing record is evidence that data crossed from a person's own system into shared infrastructure: what was authorized to cross, by whom, when, under what exposure claim, and where it landed. This repository holds the ways that record is written down (bindings), the rules a record must meet beyond its schema (conformance), and a verifier with test vectors.
 
 <a href="https://governedcrossing.org/motion-plate/" target="_blank" rel="noopener"><img src="motion-plate/preview.jpg" alt="The Governed Crossing — motion plate"></a>
 
@@ -30,7 +30,7 @@ The crossing code wrote an intent before the entry was published, and a completi
 
 1. Open either record in any PDS browser, or fetch it with `com.atproto.repo.getRecord`.
 2. In the completion, `chainReference.recordId` is the intent's `recordId`, and `chainReference.cid` is the intent's link CID ([`CONFORMANCE.md`](CONFORMANCE.md) section 7).
-3. Run `npm ci` in [`tools/`](tools/), then `npm run verify -- <AT-URI>`. It verifies the emitter signature against the key in the DID document and checks the link.
+3. Run `npm ci` in [`tools/`](tools/), then `npm run verify -- <AT-URI>`. It checks the signatures against the key in the DID document, the conformance rules, the link, and that the entry is still the one the completion names and holds the content the intent authorized.
 
 **What has and has not been verified**
 
@@ -73,7 +73,7 @@ lexicons/org/governedcrossing/temp/
   commitment.json       the public commitment to a privately held record
   defs.json             signature type, record references, crossing extensions
 CONFORMANCE.md          rules a record must meet that a lexicon cannot express
-tools/                  scripts that produced, checked and published the live examples
+tools/                  scripts that produce, check, publish and verify records, with test vectors
 index-trial/            queries and checker from the December 2026 index trial
 ```
 

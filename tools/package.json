@@ -13,7 +13,9 @@
     "sign": "node 2-project-sign.mjs",
     "check": "node 3-check.mjs",
     "publish-records": "node 4-publish.mjs",
-    "verify": "node verify.mjs"
+    "verify": "node verify.mjs",
+    "vectors": "node vectors.mjs",
+    "test": "node --test"
   },
   "dependencies": {
     "@atproto/lexicon": "^0.7.14",

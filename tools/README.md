@@ -23,7 +23,19 @@ To check a published record from the network, with no sign-in:
 npm run verify -- at://did:plc:4xoefmmbsulm4xns3kbb6mnk/org.governedcrossing.temp.crossingRecord/<record key>
 ```
 
-It fetches the record, looks up the signing key in the signer's DID document, verifies the signature, and for a completion finds the intent and checks the link.
+It reports three results:
+
+| Result | What it covers |
+|---|---|
+| Signature | Each inline signature, against the key in the signer's DID document. |
+| Rules | The lexicon and the `CONFORMANCE.md` rules that can be checked from outside. For a completion, also its intent, the link between them, and whether the content that landed gives the digest the intent authorized. |
+| Target | For a completion, whether the record at `crossingTargetURI` still has the CID the completion names. If not, it was changed after the crossing or never matched, and the verifier can't tell which. |
+
+It exits with 0 if everything passes, 1 if something fails, and 3 if the target could not be read. A pass does not show that the emitter's statements are true.
+
+## Test vectors
+
+`npm test` runs the verifier over the records in `vectors/`, with no network. Each vector states the expected results. They are signed with a throwaway key, except the live examples. `npm run vectors` rebuilds them.
 
 Step 1 has two test modes. `--dry-run` signs in and runs the whole path, but the publish is rejected, so nothing is written. `--rehearse` uses no network at all; step 2 then takes `--throwaway-key`, and step 4 refuses the folder.
 
@@ -52,5 +64,7 @@ Signatures follow the ATProtocol Attestation Specification v1.0 and `CONFORMANCE
 | `lib.mjs` | Encoding, CIDs, signing and verification, the store, the clone check. |
 | `projection.mjs` | The field mapping onto the lexicon. |
 | `checks.mjs` | The offline check used by steps 3 and 4. |
-| `verify.mjs` | Read-only check of a published record. |
+| `rules.mjs` | The rules shared by the offline check and the verifier. |
+| `verify.mjs`, `verify-core.mjs` | Read-only check of a published record. |
+| `vectors.mjs`, `vectors/`, `vectors.test.mjs` | Test vectors and the test that runs them. |
 | `proto-resolve.mjs`, `proto-hooks.mjs` | Let step 1 load the crossing code's dependencies from the `employment-seam` clone. |

@@ -25,7 +25,7 @@ import { initializeAutomergeRepoKeyhive, Access } from '@automerge/automerge-rep
 import {
   EMITTER_DID, ENTRY_ACKNOWLEDGMENT, ENTRY_BODY, ENTRY_TITLE,
   assertOutsideGit, assertPrototypePinned, ensureDir, flag, option, readEnvFile,
-  storeRoot, utcDate, writeJson,
+  recordCid, storeRoot, utcDate, writeJson,
 } from './lib.mjs';
 
 const TAG = '[cross]';
@@ -265,7 +265,7 @@ async function main() {
       if (REHEARSE) {
         return {
           uri: `at://${did}/com.whtwnd.blog.entry/rehearsal${randomBytes(4).toString('hex')}`,
-          cid: 'bafyreibb3v2xdvbun3nszerwyazneil3f7brruxqhb2yt2g4x35uf5y4lq',
+          cid: (await recordCid({ ...rec })).toString(),
         };
       }
       const res = await agent.com.atproto.repo.createRecord({ repo: did, collection, record: { ...rec } });

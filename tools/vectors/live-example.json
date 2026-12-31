@@ -1,0 +1,164 @@
+{
+  "name": "live-example",
+  "about": "The pair published on 2 October 2026, copied from the network.",
+  "expect": {
+    "signature": "PASS",
+    "rules": "PASS",
+    "target": "PASS",
+    "overall": "PASS"
+  },
+  "subject": {
+    "$type": "org.governedcrossing.temp.crossingRecord",
+    "emittedBy": "did:plc:4xoefmmbsulm4xns3kbb6mnk",
+    "provenanceStatus": "asserted",
+    "governanceEvent": "substrate-crossing",
+    "boundType": "exposure-unbounded",
+    "lineageAnchorType": "author-declared",
+    "recordId": "urn:uuid:68d6f90a-10db-4b18-aa5f-754e7156bc71",
+    "recordType": "crossing-completion",
+    "emittedAt": "2026-10-02T02:14:09.878Z",
+    "chainDepth": 1,
+    "chainReference": {
+      "recordId": "urn:uuid:7eff5e23-45d0-43de-981f-789cd5f638b8",
+      "cid": "bafyreifu3kgl7kugm3mcz6weqrp2r7rx3645h24537ypsg7go2tlxfh5mq"
+    },
+    "crossingCompletion": {
+      "crossingTargetURI": "at://did:plc:4xoefmmbsulm4xns3kbb6mnk/com.whtwnd.blog.entry/3mwucfb56cu2n",
+      "crossingTargetCID": "bafyreiflrbdloyby6hmex34wp3msboraq5s7bjp77vca6xgxpdpxmwq2km",
+      "completedAt": "2026-10-02T02:14:09.878Z",
+      "targetAcceptedAt": "2026-10-02T02:14:09.788Z",
+      "relayIngestedAt": "2026-10-02T02:14:09.877Z",
+      "crossingOutcome": "completed"
+    },
+    "salt": {
+      "$bytes": "tVvRi7egSL2Ig3TZhO252KWNSLvD396b/Qs3LmzW7YM"
+    },
+    "signatures": [
+      {
+        "$type": "org.governedcrossing.temp.defs#signature",
+        "key": "did:plc:4xoefmmbsulm4xns3kbb6mnk#governedcrossing",
+        "role": "emitter",
+        "signature": {
+          "$bytes": "wRC4sa45kuNoVIVd10Ue46PQyfSJcNCwNxEKsNYkAaZOEg57X5IraoHkCoWfHX0wnhVX413T9JRMzo7I2c7BLg"
+        }
+      }
+    ]
+  },
+  "repository": "did:plc:4xoefmmbsulm4xns3kbb6mnk",
+  "published": [
+    {
+      "$type": "org.governedcrossing.temp.crossingRecord",
+      "emittedBy": "did:plc:4xoefmmbsulm4xns3kbb6mnk",
+      "provenanceStatus": "asserted",
+      "governanceEvent": "substrate-crossing",
+      "boundType": "exposure-unbounded",
+      "lineageAnchorType": "author-declared",
+      "recordId": "urn:uuid:7eff5e23-45d0-43de-981f-789cd5f638b8",
+      "recordType": "crossing-intent",
+      "emittedAt": "2026-10-02T02:14:09.362Z",
+      "crossingIntent": {
+        "grantorDID": "did:plc:4xoefmmbsulm4xns3kbb6mnk",
+        "targetDID": "did:plc:4xoefmmbsulm4xns3kbb6mnk",
+        "identityCustodyClass": "provider-custodied",
+        "sourceDocumentURI": "automerge:dCmmuvNA6wg75rz4phmi7hnFGhgB8H2Q7msQ2rxomxmNRGT8g",
+        "sourceDocumentCID": "2t9vXviTZHbebHpPG2ePehGVndBs5YAKs6x33HTqLnyf5LuLDd",
+        "authorizedContentDigest": "2d3eda7bc00b032bf4cc4f3279189ae119a8632c2587f3e2d282ea8f46fb928e",
+        "sourceLineage": [
+          {
+            "documentURI": "automerge:NiMps8MG7UVDFcCjUa58J7XZqXYC5JULpCTjiecoZxC33idzs",
+            "documentCID": "JSHS1GevqmYryHbhEw2uLp73gzF6rQskkQoz9FMfpJppMgvMW",
+            "contentDigest": "2d3eda7bc00b032bf4cc4f3279189ae119a8632c2587f3e2d282ea8f46fb928e"
+          }
+        ],
+        "targetLexicon": "com.whtwnd.blog.entry",
+        "targetService": "https://discina.us-west.host.bsky.network",
+        "crossingType": "publication",
+        "regimeAcknowledgment": "I acknowledge that publishing this entry places it outside the access controls of the source document. A later request to remove it is a request, not a guarantee.",
+        "declaredBoundType": "exposure-unbounded",
+        "recallSemantics": "propagated-request",
+        "crossingTimeoutHorizon": "2026-10-02T02:16:09.355Z",
+        "grantReference": "keyhive:9f06fe25a5c4d9a2f20321c7883536dcceb128d1055ccd83996d6f01e2e5e0ed:read",
+        "gateResult": "pass",
+        "gateCheckedAt": "2026-10-02T02:14:09.356Z"
+      },
+      "salt": {
+        "$bytes": "PHPwPTESkRXoT2n1/bqX27cGQoUbmcPY19Fbh7xap5Y"
+      },
+      "signatures": [
+        {
+          "$type": "org.governedcrossing.temp.defs#signature",
+          "key": "did:plc:4xoefmmbsulm4xns3kbb6mnk#governedcrossing",
+          "role": "emitter",
+          "signature": {
+            "$bytes": "HYjyiwe7O3iWvIaoVEn7b9zhSd60EHDgEGHDOog4QlZ/NKtyxTCXsFacKi4AukAZ4w+U/GeBTczAu0/ZK7WqTg"
+          }
+        }
+      ]
+    },
+    {
+      "$type": "org.governedcrossing.temp.crossingRecord",
+      "emittedBy": "did:plc:4xoefmmbsulm4xns3kbb6mnk",
+      "provenanceStatus": "asserted",
+      "governanceEvent": "substrate-crossing",
+      "boundType": "exposure-unbounded",
+      "lineageAnchorType": "author-declared",
+      "recordId": "urn:uuid:68d6f90a-10db-4b18-aa5f-754e7156bc71",
+      "recordType": "crossing-completion",
+      "emittedAt": "2026-10-02T02:14:09.878Z",
+      "chainDepth": 1,
+      "chainReference": {
+        "recordId": "urn:uuid:7eff5e23-45d0-43de-981f-789cd5f638b8",
+        "cid": "bafyreifu3kgl7kugm3mcz6weqrp2r7rx3645h24537ypsg7go2tlxfh5mq"
+      },
+      "crossingCompletion": {
+        "crossingTargetURI": "at://did:plc:4xoefmmbsulm4xns3kbb6mnk/com.whtwnd.blog.entry/3mwucfb56cu2n",
+        "crossingTargetCID": "bafyreiflrbdloyby6hmex34wp3msboraq5s7bjp77vca6xgxpdpxmwq2km",
+        "completedAt": "2026-10-02T02:14:09.878Z",
+        "targetAcceptedAt": "2026-10-02T02:14:09.788Z",
+        "relayIngestedAt": "2026-10-02T02:14:09.877Z",
+        "crossingOutcome": "completed"
+      },
+      "salt": {
+        "$bytes": "tVvRi7egSL2Ig3TZhO252KWNSLvD396b/Qs3LmzW7YM"
+      },
+      "signatures": [
+        {
+          "$type": "org.governedcrossing.temp.defs#signature",
+          "key": "did:plc:4xoefmmbsulm4xns3kbb6mnk#governedcrossing",
+          "role": "emitter",
+          "signature": {
+            "$bytes": "wRC4sa45kuNoVIVd10Ue46PQyfSJcNCwNxEKsNYkAaZOEg57X5IraoHkCoWfHX0wnhVX413T9JRMzo7I2c7BLg"
+          }
+        }
+      ]
+    }
+  ],
+  "targets": {
+    "at://did:plc:4xoefmmbsulm4xns3kbb6mnk/com.whtwnd.blog.entry/3mwucfb56cu2n": {
+      "$type": "com.whtwnd.blog.entry",
+      "title": "A governed crossing, recorded — 2026-10-01",
+      "content": "This entry was published on purpose from an access-controlled document to the public network, as a worked example. The document was created for this example. An intent record was written before publication, and a completion record is written only once publication succeeds. The record format and the rules for checking it are at https://governedcrossing.org. The format is a draft and may change.",
+      "createdAt": "2026-10-02T02:14:06.754Z",
+      "visibility": "public",
+      "seamCrossingRef": {
+        "sourceDocumentURI": "automerge:dCmmuvNA6wg75rz4phmi7hnFGhgB8H2Q7msQ2rxomxmNRGT8g",
+        "sourceDocumentCID": "2t9vXviTZHbebHpPG2ePehGVndBs5YAKs6x33HTqLnyf5LuLDd",
+        "crossingIntentRef": "intent-sha256:2dbeec42bb715d4a321d4cea545e80d6ff3e131b327c1e28290e26ac575950a7",
+        "authorizedContentDigest": "2d3eda7bc00b032bf4cc4f3279189ae119a8632c2587f3e2d282ea8f46fb928e"
+      }
+    }
+  },
+  "didDocuments": {
+    "did:plc:4xoefmmbsulm4xns3kbb6mnk": {
+      "id": "did:plc:4xoefmmbsulm4xns3kbb6mnk",
+      "verificationMethod": [
+        {
+          "id": "did:plc:4xoefmmbsulm4xns3kbb6mnk#governedcrossing",
+          "type": "Multikey",
+          "controller": "did:plc:4xoefmmbsulm4xns3kbb6mnk",
+          "publicKeyMultibase": "zDnaesduRugYFLWk27M4eLDQTPvtXkR2LPvZYGAdKp9iDwHHk"
+        }
+      ]
+    }
+  }
+}

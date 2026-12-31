@@ -41,6 +41,12 @@ Every conformant record carries `salt`: at least 16 bytes, generated fresh at ra
 - No record of a substrate crossing that did not complete is published in any form: no commitment and no projection, on private or public crossings.
 - No record of a blocked gate check is published in any form, whatever its record type. It stays on the emitter's own system and may be delivered privately to the counterparty.
 
+**What landed.** `authorizedContentDigest` covers the content that was authorized, not the whole target record. For a `com.whtwnd.blog.entry` it is the SHA-256 digest, as 64 lowercase hex characters, of the UTF-8 text of the JSON array `[title, content, createdAt]` as ECMAScript's `JSON.stringify` writes it: no whitespace, and `null` when there is no `createdAt`. Other fields of the entry are outside the digest. `crossingTargetCID` covers the whole record as it landed. No digest rule is defined here yet for other target lexicons.
+
+If the content that landed does not give the authorized digest, it is not what was authorized. The `crossing-completion` is still emitted and records what landed, but it is not a valid completion and leaves the chain open. An emitter that delivers or publishes it says so.
+
+The target named by a completion is in the repository of the intent's `targetDID` and in the collection named by `targetLexicon`. A completion is not dated before its intent.
+
 ## 6. Commitments
 
 - For a completed private substrate crossing, the emitter may publish a commitment (`org.governedcrossing.temp.commitment`) to the `crossing-completion` in its own repository, after the completion is emitted. Commitments are optional and make no claim that every crossing is committed. No commitment is made to a `crossing-intent`, and none yet for other record types.

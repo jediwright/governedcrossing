@@ -11,6 +11,7 @@ import { sha256 } from 'multiformats/hashes/sha2';
 import { base58btc } from 'multiformats/bases/base58';
 import { p256 } from '@noble/curves/p256';
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -146,6 +147,25 @@ export function toDataModel(value) {
 
 async function cidOfDataModel(obj) {
   return CID.createV1(dagCbor.code, await sha256.digest(dagCbor.encode(obj)));
+}
+
+/**
+ * The digest rule for authorizedContentDigest (CONFORMANCE.md section 5), by target
+ * lexicon. It covers the listed content only, not the whole record.
+ */
+const DIGEST_CONTENT = {
+  'com.whtwnd.blog.entry': (r) => [r.title, r.content, r.createdAt ?? null],
+};
+
+/** The content digest of a target record, or null when its lexicon has no digest rule. */
+export function contentDigest(record) {
+  const content = Object.hasOwn(DIGEST_CONTENT, record.$type) ? DIGEST_CONTENT[record.$type](record) : null;
+  return content && createHash('sha256').update(JSON.stringify(content), 'utf8').digest('hex');
+}
+
+/** The CID of a record exactly as stored in a repository. */
+export async function recordCid(recordJson) {
+  return cidOfDataModel(toDataModel(recordJson));
 }
 
 /**

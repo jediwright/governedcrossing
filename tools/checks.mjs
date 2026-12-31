@@ -2,48 +2,18 @@
 // apply to a public crossing-intent / crossing-completion pair
 // (sections 1 to 5, 7 and 9). Used by 3-check.mjs and again by 4-publish.mjs.
 
-import { Lexicons, jsonToLex } from '@atproto/lexicon';
+import { jsonToLex } from '@atproto/lexicon';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
 import {
   EMITTER_DID, KEY_PUBLIC_DIDKEY, KEY_REF, RECORD_NSID, SIGNATURE_TYPE,
-  linkCid, publicFromDidKey, readJson, signedCid, unb64, verifyCid,
+  contentDigest, linkCid, publicFromDidKey, readJson, recordCid, signedCid, unb64, verifyCid,
 } from './lib.mjs';
 import { projectCompletion, projectIntent } from './projection.mjs';
-
-const here = dirname(fileURLToPath(import.meta.url));
-const LEXICON_DIR = join(here, '..', 'lexicons', 'org', 'governedcrossing', 'temp');
-const LEXICON_FILES = ['defs.json', 'crossingRecord.json', 'commitment.json'];
-
-const STRONG_REF = {
-  lexicon: 1,
-  id: 'com.atproto.repo.strongRef',
-  defs: {
-    main: {
-      type: 'object',
-      required: ['uri', 'cid'],
-      properties: { uri: { type: 'string', format: 'at-uri' }, cid: { type: 'string', format: 'cid' } },
-    },
-  },
-};
+import { checkPair, checkRecord, loadLexicons } from './rules.mjs';
 
 const sha8 = (text) => createHash('sha256').update(text).digest('hex').slice(0, 8);
-
-function loadLexicons() {
-  const lex = new Lexicons();
-  const docs = {};
-  const digests = {};
-  for (const file of LEXICON_FILES) {
-    const text = readFileSync(join(LEXICON_DIR, file), 'utf8');
-    digests[file] = sha8(text);
-    docs[file] = JSON.parse(text);
-    lex.add(docs[file]);
-  }
-  lex.add(STRONG_REF);
-  return { lex, docs, digests };
-}
 
 const known = (def, field) => def.properties[field].knownValues;
 
@@ -61,9 +31,11 @@ export async function runChecks(folder) {
   const publicKey = rehearsal && existsSync(join(folder, 'rehearsal-key.json'))
     ? readJson(join(folder, 'rehearsal-key.json')).publicKey
     : KEY_PUBLIC_DIDKEY;
-  const { lex, docs, digests } = loadLexicons();
+  const { lex, docs, texts } = loadLexicons();
+  const digests = Object.fromEntries(Object.entries(texts).map(([file, text]) => [file, sha8(text)]));
   const recordDef = docs['crossingRecord.json'].defs.main.record;
   const defs = docs['defs.json'].defs;
+  const payload = entry.payload ?? {};
   const pair = [['intent', intent], ['completion', completion]];
 
   // Lexicon validation
@@ -140,6 +112,11 @@ export async function runChecks(folder) {
   add('5 Completion', 'completion names the published entry',
     completion.crossingCompletion?.crossingTargetURI === entry.uri && completion.crossingCompletion?.crossingTargetCID === entry.cid);
 
+  // Section 5: what landed is what was authorized
+  const landed = (await recordCid(payload)).toString();
+  add('5 Target', 'crossingTargetCID is the CID of the published entry', completion.crossingCompletion?.crossingTargetCID === landed, landed);
+  add('5 Target', 'authorizedContentDigest is the digest of the published content', ci.authorizedContentDigest === contentDigest(payload), ci.authorizedContentDigest);
+
   // Section 7: references
   const expectedLink = (await linkCid(intent)).toString();
   add('7 References', 'chainReference.recordId is the intent recordId', completion.chainReference?.recordId === intent.recordId);
@@ -149,9 +126,16 @@ export async function runChecks(folder) {
 
   // Section 9: content
   const text = JSON.stringify([intent, completion]);
-  const payload = entry.payload ?? {};
   add('9 Content', 'neither record contains the entry title or body',
     !!payload.title && !!payload.content && !text.includes(payload.title) && !text.includes(payload.content));
+
+  // The rules the public verifier applies
+  const shared = [
+    ...checkRecord(intent, lex).map((r) => ({ ...r, rule: `intent: ${r.rule}` })),
+    ...checkRecord(completion, lex).map((r) => ({ ...r, rule: `completion: ${r.rule}` })),
+    ...checkPair(completion, intent),
+  ];
+  for (const r of shared) if (r.status !== 'note') add('Verifier rules', r.rule, r.status === 'pass', r.detail);
 
   // Projection: the signed records carry exactly what the prototype recorded
   const strip = ({ signatures, ...rest }) => rest;
