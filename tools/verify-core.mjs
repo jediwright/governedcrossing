@@ -5,7 +5,7 @@ import { base58btc } from 'multiformats/bases/base58';
 import { p256 } from '@noble/curves/p256';
 import { secp256k1 } from '@noble/curves/secp256k1';
 import { RECORD_NSID, SIGNATURE_TYPE, recordCid, signedCid, unb64 } from './lib.mjs';
-import { checkContent, checkPairAsync, checkRecord, isPublicAtUri, loadLexicons } from './rules.mjs';
+import { checkContent, checkPairAsync, checkRecord, isPublicAtUri, loadLexicons, signaturesOf } from './rules.mjs';
 
 function keyFromDocument(doc, keyRef) {
   const fragment = `#${keyRef.split('#')[1]}`;
@@ -19,7 +19,11 @@ function keyFromDocument(doc, keyRef) {
 
 async function checkSignatures(record, net, label) {
   const out = [];
-  const inline = (record.signatures ?? []).filter((s) => s.$type === SIGNATURE_TYPE);
+  const all = signaturesOf(record);
+  const inline = all.filter((s) => s.$type === SIGNATURE_TYPE);
+  // Signing puts $sig in the record, so a $sig already there is replaced and never signed.
+  if (Object.hasOwn(record, '$sig')) out.push({ status: 'fail', rule: `${label}: has no $sig field of its own, which no signature covers`, detail: '' });
+  if (inline.length !== all.length) out.push({ status: 'note', rule: `${label}: ${all.length - inline.length} of the entries in signatures are not inline signatures and were not checked`, detail: '' });
   if (!inline.some((s) => s.role === 'emitter')) out.push({ status: 'fail', rule: `${label}: carries an emitter signature`, detail: '' });
   for (const sig of inline) {
     const who = `${label}: ${sig.role ?? 'unlabelled'} signature by ${sig.key}`;
@@ -30,6 +34,8 @@ async function checkSignatures(record, net, label) {
       const bytes = unb64(sig.signature.$bytes);
       const ok = bytes.length === 64 && curve.verify(bytes, cid.bytes, key, { lowS: true, prehash: true });
       out.push({ status: ok ? 'pass' : 'fail', rule: `${who} verifies (${name})`, detail: '' });
+      const unsigned = ['cid', 'repository'].filter((field) => Object.hasOwn(sig, field));
+      if (unsigned.length) out.push({ status: 'note', rule: `${who} also holds ${unsigned.join(' and ')}, which it does not cover`, detail: '' });
       if (sig.role === 'emitter' && signer !== record.emittedBy) {
         out.push({ status: 'fail', rule: `${who} is made by the emittedBy DID`, detail: record.emittedBy });
       }
@@ -44,7 +50,8 @@ const summary = (items) => (items.some((i) => i.status === 'fail') ? 'FAIL' : 'P
 
 /**
  * net.didDocument(did), net.getRecord(uri) -> value or null when it does not
- * exist, net.findRecord(did, recordId) -> { record, searched }.
+ * exist, net.findRecord(did, recordId) -> { record, searched }. A copy can be in
+ * any repository, so the intent is looked up in the emitter's.
  * `privateIntent` is an intent received from the emitter. It is used in place
  * of a published one.
  */
@@ -53,18 +60,29 @@ export async function verifyRecord({ record, repo, collection, privateIntent = n
   const signature = await checkSignatures(record, net, record.recordType);
   const rules = [{ status: collection === RECORD_NSID ? 'pass' : 'fail', rule: `collection is ${RECORD_NSID}`, detail: collection }];
   rules.push(...checkRecord(record, lex).map((r) => ({ ...r, rule: `${record.recordType}: ${r.rule}` })));
+  if (repo !== record.emittedBy) rules.push({ status: 'note', rule: `this copy is in the repository of ${repo}, not the emitter's`, detail: '' });
   let intent = null;
+  let unread = null;
   if (privateIntent && record.recordType !== 'crossing-completion') throw new Error('An intent can be checked only against a completion.');
   let target = { status: 'n/a', detail: 'only a completion names a target' };
 
   if (record.recordType === 'crossing-completion') {
     const upstreamId = record.chainReference?.recordId;
-    const { record: found, searched } = privateIntent ? { record: privateIntent, searched: 0 } : upstreamId ? await net.findRecord(repo, upstreamId) : { record: null, searched: 0 };
-    intent = found;
+    let searched = 0;
+    if (privateIntent) intent = privateIntent;
+    else if (upstreamId) {
+      try {
+        ({ record: intent, searched } = await net.findRecord(record.emittedBy, upstreamId));
+      } catch (e) {
+        unread = e.message;
+      }
+    }
     if (intent) {
       signature.push(...await checkSignatures(intent, net, intent.recordType));
       rules.push(...checkRecord(intent, lex).map((r) => ({ ...r, rule: `${intent.recordType}: ${r.rule}` })));
       rules.push(...await checkPairAsync(record, intent));
+    } else if (unread) {
+      rules.push({ status: 'note', rule: `the emitter's repository could not be searched for the intent (${unread}), so the link, the grantor and what was authorized were not checked`, detail: '' });
     } else if (upstreamId) {
       rules.push({ status: 'note', rule: `the intent is not published (${searched} records searched), so the link, the grantor and what was authorized were not checked`, detail: '' });
     }
@@ -82,7 +100,7 @@ export async function verifyRecord({ record, repo, collection, privateIntent = n
             ? { status: 'PASS', detail: `${uri} has the CID the completion names` }
             : { status: 'FAIL', detail: `${uri} is now ${now}. It was changed after the crossing, or never matched` };
           // Only the record that landed can be compared with what was authorized.
-          if (intent && now === cid) rules.push(...checkContent(intent, value));
+          if (now === cid) rules.push(...checkContent(record, intent, value));
         }
       } catch (e) {
         target = { status: 'UNREADABLE', detail: e.message };
@@ -92,6 +110,6 @@ export async function verifyRecord({ record, repo, collection, privateIntent = n
 
   const result = { signature: summary(signature), rules: summary(rules), target: target.status };
   const failed = Object.values(result).includes('FAIL');
-  const incomplete = ['NOT FOUND', 'UNREADABLE', 'NOT CHECKED'].includes(target.status);
+  const incomplete = unread !== null || ['NOT FOUND', 'UNREADABLE', 'NOT CHECKED'].includes(target.status);
   return { ...result, overall: failed ? 'FAIL' : incomplete ? 'INCOMPLETE' : 'PASS', items: { signature, rules }, targetDetail: target.detail };
 }

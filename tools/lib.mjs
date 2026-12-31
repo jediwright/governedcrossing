@@ -163,6 +163,9 @@ export function contentDigest(record) {
   return content && createHash('sha256').update(JSON.stringify(content), 'utf8').digest('hex');
 }
 
+/** Whether a record in this collection has a digest rule. */
+export const hasDigestRule = (collection) => Object.hasOwn(DIGEST_CONTENT, collection);
+
 /** The CID of a record exactly as stored in a repository. */
 export async function recordCid(recordJson) {
   return cidOfDataModel(toDataModel(recordJson));

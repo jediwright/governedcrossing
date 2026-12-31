@@ -27,17 +27,17 @@ It reports three results:
 
 | Result | What it covers |
 |---|---|
-| Signature | Each inline signature, against the key in the signer's DID document. |
-| Rules | The lexicon and the `CONFORMANCE.md` rules that can be checked from outside. For a completion, also its intent, the link between them, and whether the content that landed gives the digest the intent authorized. An intent that is not published is noted, and is not a failure. |
+| Signature | Each inline signature, against the key in the signer's DID document. Other entries in `signatures` are noted, not checked. |
+| Rules | The lexicon and the `CONFORMANCE.md` rules that can be checked from outside. For a completion, also its intent, the link between them, and whether the content that landed gives the digest the intent authorized. An intent that is not published is noted, and is not a failure. A target in someone else's repository is noted too, because nothing in the records shows that its owner took part. |
 | Target | For a completion, whether the record at `crossingTargetURI` still has the CID the completion names. If not, it was changed after the crossing or never matched, and the verifier can't tell which. |
 
-It exits with 0 if everything passes, 1 if something fails, and 3 if the target could not be read. A pass does not show that the emitter's statements are true.
+It exits with 0 if everything passes, 1 if something fails, and 3 if the target, or the repository that would hold the intent, could not be read. A pass does not show that the emitter's statements are true.
 
 To check an intent that its emitter gave you privately, add `--intent <file>` to the same command, with the completion's address. It checks the intent's signature, that the completion links to it, and that the content that landed is what it authorized. The file is read locally and is not sent anywhere.
 
 ## Test vectors
 
-`npm test` runs the verifier over the records in `vectors/`, with no network. Each vector states the expected results. They are signed with a throwaway key, except the live examples. `npm run vectors` rebuilds them.
+`npm test` runs the verifier over the records in `vectors/`, with no network. Each vector states the expected results. They are signed with a throwaway key, except the live examples. `npm run vectors` rebuilds them. `rules.test.mjs` then breaks one rule at a time and expects that rule's own line to fail.
 
 Step 1 has two test modes. `--dry-run` signs in and runs the whole path, but the publish is rejected, so nothing is written. `--rehearse` uses no network at all; step 2 then takes `--throwaway-key`, and step 4 refuses the folder.
 
@@ -102,9 +102,10 @@ Signatures follow the ATProtocol Attestation Specification v1.0 and `CONFORMANCE
 | `projection.mjs` | The field mapping onto the lexicon. |
 | `checks.mjs` | The offline check used by steps 3 and 4. |
 | `entry.mjs` | Reads the entry text and the private notes. |
-| `leak.mjs` | Searches records for details of a private source, and the entry for repeated notes. |
+| `leak.mjs` | Searches records for details of a private source or for the entry's own text, and the entry for repeated notes. |
 | `rules.mjs` | The rules shared by the offline check and the verifier. |
 | `verify.mjs`, `verify-core.mjs` | Read-only check of a published record. |
 | `vectors.mjs`, `vectors/`, `vectors.test.mjs` | Test vectors and the test that runs them. |
+| `rules.test.mjs` | One broken record for each rule. |
 | `proto-resolve.mjs`, `proto-hooks.mjs` | Let step 1 load the crossing code's dependencies from the `employment-seam` clone. |
 | `two-device/` | The two-device rehearsal: `start.mjs` starts it, `mac.mjs` is this computer's side, `phone.mjs` and `index.html` are the phone's page, and `party.mjs`, `link.mjs` and `plain-crypto.mjs` are shared parts. |

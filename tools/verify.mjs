@@ -15,6 +15,9 @@
 import { RECORD_NSID, flag, option, readJson } from './lib.mjs';
 import { verifyRecord } from './verify-core.mjs';
 
+// Records hold text written by other people. Control characters in it could change what the terminal shows.
+const say = (line) => console.log(line.replace(/[\p{Cc}\p{Cf}\u2028\u2029]/gu, '\uFFFD'));
+
 const AT_URI = /^at:\/\/(did:[a-z]+:[^/]+)\/([^/]+)\/([^/]+)$/;
 const uri = process.argv[2];
 const m = uri?.match(AT_URI);
@@ -92,7 +95,8 @@ if (!record) {
   console.error(`${uri} was not found.`);
   process.exit(1);
 }
-console.log(`${uri}\n  record ${record.recordId}, ${record.recordType}, emitted by ${record.emittedBy}`);
+say(uri);
+say(`  record ${record.recordId}, ${record.recordType}, emitted by ${record.emittedBy}`);
 if (privateIntent && record.recordType !== 'crossing-completion') {
   console.error('--intent needs the address of a completion.');
   process.exit(2);
@@ -101,8 +105,9 @@ if (privateIntent) console.log('  checked with a private intent from a file');
 const out = await verifyRecord({ record, repo, collection, privateIntent }, { didDocument, getRecord, findRecord });
 for (const [name, items] of Object.entries(out.items)) {
   console.log(`\n${name}`);
-  for (const i of items) console.log(`  ${i.status.toUpperCase()}  ${i.rule}${i.status === 'fail' && i.detail ? `  [${i.detail}]` : ''}`);
+  for (const i of items) say(`  ${i.status.toUpperCase()}  ${i.rule}${i.status === 'fail' && i.detail ? `  [${i.detail}]` : ''}`);
 }
-console.log(`\nSignature: ${out.signature}\nRules:     ${out.rules}\nTarget:    ${out.target}  (${out.targetDetail})`);
+console.log(`\nSignature: ${out.signature}\nRules:     ${out.rules}`);
+say(`Target:    ${out.target}  (${out.targetDetail})`);
 console.log(`\nRESULT: ${out.overall}`);
 process.exit({ PASS: 0, FAIL: 1, INCOMPLETE: 3 }[out.overall]);

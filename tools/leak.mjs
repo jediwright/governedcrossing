@@ -36,8 +36,8 @@ export function sourceTerms(source, emitter) {
   return [...terms];
 }
 
-/** Returns the source terms found in `value`, whatever field they are in. */
-export function findLeaks(source, value, emitter) {
+/** Every string in `value`, field names included. */
+function stringsIn(value) {
   const strings = [];
   const walk = (v) => {
     if (typeof v === 'string') strings.push(v);
@@ -45,10 +45,27 @@ export function findLeaks(source, value, emitter) {
     else if (v && typeof v === 'object') for (const [k, inner] of Object.entries(v)) { strings.push(k); walk(inner); }
   };
   walk(value);
+  return strings;
+}
+
+/** Returns the source terms found in `value`, whatever field they are in. */
+export function findLeaks(source, value, emitter) {
+  const strings = stringsIn(value);
   return sourceTerms(source, emitter).filter((term) => strings.some((s) => s.includes(term)));
 }
 
 const squash = (text) => text.replace(/\s+/g, ' ').trim();
+
+/**
+ * Whether a record repeats the entry's whole title or content (CONFORMANCE.md section 9),
+ * whatever the spacing. Text under 20 characters counts only as a field's whole value,
+ * since a short title can turn up in a sentence by chance. A partial copy is not found.
+ */
+export function repeatsContent(record, { title, content }) {
+  const strings = stringsIn(record).map(squash);
+  return [title, content].filter((t) => typeof t === 'string').map(squash).filter(Boolean)
+    .some((text) => strings.some((s) => (text.length >= 20 ? s.includes(text) : s === text)));
+}
 
 /** Lines of the private notes, 20 characters or longer, that also appear in the entry. */
 export function findNotes(notes, { title, content }) {

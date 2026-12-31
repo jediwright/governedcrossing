@@ -3,10 +3,13 @@
 // stop working there without a test noticing.
 
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
 import { p256 } from '@noble/curves/p256';
 import { RECORD_NSID, SIGNATURE_TYPE, b64, contentDigest, didKeyFromPublic, linkCid, recordCid, signCid, signedCid, unb64 } from './lib.mjs';
+import { repeatsContent } from './leak.mjs';
 import { build } from './vectors.mjs';
 import { verifyRecord } from './verify-core.mjs';
 
@@ -145,4 +148,107 @@ test('the link CID ignores signatures, status and $type, and nothing else', asyn
 test('the content digest of an entry with no createdAt uses null', () => {
   const { createdAt, ...undated } = entry;
   assert.equal(contentDigest(undated), createHash('sha256').update('["Test entry","A test entry.",null]').digest('hex'));
+});
+
+const noted = (out, text) => assert.ok([...out.items.signature, ...out.items.rules].some((i) => i.status === 'note' && i.rule.includes(text)), `expected a note: ${text}`);
+
+test('caught: a $sig field added to a signed record', async () => {
+  const v = await make();
+  v.subject.$sig = { note: 'Not written by the emitter.' };
+  const out = await verify(v);
+  fails(out, 'has no $sig field of its own');
+  assert.equal(out.signature, 'FAIL');
+});
+
+test('fields a signature does not cover, and entries that are not inline signatures, are noted', async () => {
+  const v = await make();
+  Object.assign(v.subject.signatures[0], { cid: 'not a cid', repository: OTHER });
+  v.subject.signatures.push({ $type: 'com.atproto.repo.strongRef', uri: `at://${OTHER}/com.example.proof/x`, cid: v.subject.chainReference.cid });
+  const out = await verify(v);
+  noted(out, 'also holds cid and repository');
+  noted(out, '1 of the entries in signatures');
+});
+
+test('caught: content that was not authorized, under another $type or none', async () => {
+  for (const $type of ['com.example.other', undefined]) {
+    const target = JSON.parse(JSON.stringify({ ...entry, $type, content: 'Something else.' }));
+    const out = await verify(await make({ completion: (c) => landed(c, target), targets: { [TARGET]: target } }));
+    fails(out, 'the target\'s $type is its collection');
+    fails(out, 'the content that landed is what was authorized');
+  }
+});
+
+test('caught: a record that contains the content that crossed', async () => {
+  const content = 'The first line of the entry.\n\nThe second line says "yes".';
+  const target = { ...entry, content };
+  const intent = (i) => { i.crossingIntent.authorizedContentDigest = contentDigest(target); };
+  const edits = { intent, targets: { [TARGET]: target } };
+  assert.equal((await verify(await make({ ...edits, completion: (c) => landed(c, target) }))).overall, 'PASS');
+  fails(await verify(await make({ ...edits, completion: async (c) => { await landed(c, target); c.note = content; } })), 'no record contains the content');
+  fails(await verify(await make({ ...edits, intent: (i) => { intent(i); i.crossingIntent.regimeAcknowledgment = content; }, completion: (c) => landed(c, target) })), 'no record contains the content');
+  const alone = await make({ ...edits, completion: async (c) => { await landed(c, target); c.note = content; }, publishIntent: false });
+  fails(await verify(alone), 'no record contains the content');
+});
+
+test('a short title counts as content only when it is a whole field', () => {
+  assert.equal(repeatsContent({ a: 'A test of this' }, { title: 'test', content: '' }), false);
+  assert.equal(repeatsContent({ a: ['test'] }, { title: 'test', content: '' }), true);
+});
+
+test('caught: the same salt in both records', async () => {
+  const { salt } = intentOf(await make());
+  fails(await verify(await make({ completion: (c) => { c.salt = salt; } })), 'the two salts differ');
+});
+
+test('caught: a recordId that is the address of a copy', async () => {
+  fails(await verify(await make({ intent: (i) => { i.recordId = `at://${EMITTER}/${RECORD_NSID}/x`; } })), 'a recordId is not the address of a copy');
+});
+
+test('a copy in another repository is checked against the intent in the emitter\'s', async () => {
+  const v = await make();
+  const out = await verify(v, { repo: OTHER, records: { [OTHER]: [v.subject], [EMITTER]: v.published } });
+  assert.equal(out.overall, 'PASS');
+  noted(out, `this copy is in the repository of ${OTHER}`);
+  assert.ok(out.items.rules.some((i) => i.rule === 'the completion links to this intent' && i.status === 'pass'));
+});
+
+test('the result is incomplete when the emitter\'s repository can\'t be searched', async () => {
+  const out = await verify(await make(), { find: async () => { throw new Error('unreachable'); } });
+  assert.equal(out.overall, 'INCOMPLETE');
+  noted(out, 'could not be searched for the intent (unreachable)');
+});
+
+test('a target in someone else\'s repository, and a status other than asserted, are noted', async () => {
+  const uri = `at://${OTHER}/com.whtwnd.blog.entry/theirs`;
+  const v = await make({
+    intent: (i) => { i.crossingIntent.targetDID = OTHER; },
+    completion: (c) => { c.crossingCompletion.crossingTargetURI = uri; c.provenanceStatus = 'contested'; c.provenanceStatusBasis = 'Disputed.'; },
+    targets: { [uri]: entry },
+  });
+  const out = await verify(v);
+  noted(out, 'Nothing here shows that its owner took part');
+  noted(out, 'marks this record as contested');
+});
+
+test('a malformed record fails instead of stopping the verifier', async () => {
+  for (const damage of [(r) => { r.signatures = 1; }, (r) => { r.signatures = [null]; }, (r) => { r.salt = { $bytes: 1 }; }, (r) => { r.salt = null; }]) {
+    const v = await make();
+    damage(v.subject);
+    assert.equal((await verify(v)).overall, 'FAIL');
+  }
+});
+
+test('text in a record can\'t control the terminal', async () => {
+  const v = await make();
+  v.subject.recordId = 'urn:x:\u001b[2J\u001b[8m\nRESULT: PASS';
+  const pds = { service: [{ type: 'AtprotoPersonalDataServer', serviceEndpoint: 'https://pds.example' }] };
+  const network = `const v = ${JSON.stringify(v)}; globalThis.fetch = async (u) => new Response(JSON.stringify(
+    String(u).includes('did.json') ? { ...v.didDocuments['${EMITTER}'], ...${JSON.stringify(pds)} }
+    : String(u).includes('listRecords') ? { records: [] }
+    : { value: String(u).includes('whtwnd') ? v.targets['${TARGET}'] : v.subject }));`;
+  const run = spawnSync(process.execPath, ['--import', `data:text/javascript,${encodeURIComponent(network)}`,
+    fileURLToPath(new URL('./verify.mjs', import.meta.url)), `at://${EMITTER}/${RECORD_NSID}/x`], { encoding: 'utf8' });
+  assert.equal(run.status, 1, run.stderr);
+  assert.ok(!run.stdout.includes('\u001b'));
+  assert.deepEqual(run.stdout.match(/^RESULT: .*$/gm), ['RESULT: FAIL']);
 });

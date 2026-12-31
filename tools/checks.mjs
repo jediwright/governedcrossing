@@ -10,7 +10,7 @@ import {
   EMITTER_DID, KEY_PUBLIC_DIDKEY, KEY_REF, RECORD_NSID, SIGNATURE_TYPE,
   contentDigest, linkCid, publicFromDidKey, readJson, recordCid, signedCid, unb64, verifyCid,
 } from './lib.mjs';
-import { findLeaks, findNotes } from './leak.mjs';
+import { findLeaks, findNotes, repeatsContent } from './leak.mjs';
 import { projectCompletion, projectIntent } from './projection.mjs';
 import { checkPair, checkRecord, loadLexicons } from './rules.mjs';
 
@@ -145,9 +145,8 @@ export async function runChecks(folder) {
     /^urn:uuid:/.test(intent.recordId) && /^urn:uuid:/.test(completion.recordId) && intent.recordId !== completion.recordId);
 
   // Section 9: content
-  const text = JSON.stringify([intent, completion]);
   add('9 Content', 'neither record contains the entry title or body',
-    !!payload.title && !!payload.content && !text.includes(payload.title) && !text.includes(payload.content));
+    !!payload.title && !!payload.content && !repeatsContent([intent, completion], payload));
 
   // The rules the public verifier applies
   const shared = [

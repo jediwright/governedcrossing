@@ -6,7 +6,8 @@ import { Lexicons, jsonToLex } from '@atproto/lexicon';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { RECORD_NSID, SIGNATURE_TYPE, contentDigest, linkCid, unb64 } from './lib.mjs';
+import { RECORD_NSID, SIGNATURE_TYPE, contentDigest, hasDigestRule, linkCid, unb64 } from './lib.mjs';
+import { repeatsContent } from './leak.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const LEXICON_DIR = join(here, '..', 'lexicons', 'org', 'governedcrossing', 'temp');
@@ -49,6 +50,11 @@ const collector = () => {
   return add;
 };
 
+/** The signatures array, or an empty one when the record holds something else there. */
+export const signaturesOf = (record) => (Array.isArray(record.signatures) ? record.signatures.filter((s) => s && typeof s === 'object') : []);
+
+const saltOf = (record) => (typeof record.salt?.$bytes === 'string' ? unb64(record.salt.$bytes) : new Uint8Array());
+
 export const isPublicAtUri = (uri) => typeof uri === 'string' && uri.startsWith('at://');
 
 /** Rules for one record. */
@@ -79,15 +85,22 @@ export function checkRecord(record, lex) {
       Number.isInteger(record.chainDepth) && record.lineageAnchorType !== undefined);
   }
   if (record.provenanceStatus !== 'asserted') add('provenanceStatusBasis is present', !!record.provenanceStatusBasis);
+  if (record.provenanceStatus !== 'asserted') add.note(`the emitter marks this record as ${record.provenanceStatus}`);
   if (record.provenanceStatus === 'superseded') add('supersededBy is present', !!record.supersededBy);
 
   // Section 3
   add('carries an emitter signature',
-    (record.signatures ?? []).some((s) => s.$type === SIGNATURE_TYPE && s.role === 'emitter'));
+    signaturesOf(record).some((s) => s.$type === SIGNATURE_TYPE && s.role === 'emitter'));
 
   // Section 4
-  const salt = record.salt?.$bytes ? unb64(record.salt.$bytes) : new Uint8Array();
+  const salt = saltOf(record);
   add('salt is at least 16 bytes', salt.length >= 16, `${salt.length} bytes`);
+
+  // Section 7
+  for (const id of [record.recordId, record.chainReference?.recordId]) {
+    if (id !== undefined) add('a recordId is not the address of a copy', !isPublicAtUri(id), id);
+  }
+  if (record.chainReference && recordType !== 'crossing-completion') add.note('the record named by chainReference was not looked up');
 
   if (ci) {
     for (const field of ['identityCustodyClass', 'crossingType', 'declaredBoundType', 'recallSemantics', 'gateResult']) {
@@ -101,6 +114,8 @@ export function checkRecord(record, lex) {
     add('the crossing completed', cc.crossingOutcome === 'completed', cc.crossingOutcome);
     if (isPublicAtUri(cc.crossingTargetURI)) {
       add('a public write claims exposure-unbounded', record.boundType === 'exposure-unbounded', record.boundType);
+      const [repo] = cc.crossingTargetURI.slice('at://'.length).split('/');
+      if (repo !== record.emittedBy) add.note(`the target is in the repository of ${repo}, not the emitter's. Nothing here shows that its owner took part`);
     }
   }
   return add.out;
@@ -120,6 +135,7 @@ export function checkPair(completion, intent) {
   add('the linked record is a crossing-intent', intent.recordType === 'crossing-intent', intent.recordType);
   add('both records have the same emitter', completion.emittedBy === intent.emittedBy);
   add('both records make the same exposure claim', completion.boundType === intent.boundType);
+  add('the two salts differ', Buffer.compare(saltOf(completion), saltOf(intent)) !== 0);
   const ci = intent.crossingIntent;
   const cc = completion.crossingCompletion;
   if (!ci || !cc) return add.out;
@@ -134,11 +150,18 @@ export function checkPair(completion, intent) {
   return add.out;
 }
 
-/** What landed against what the intent authorized. `target` is the record the completion names, as it landed. */
-export function checkContent(intent, target) {
+/** Rules that need the record that crossed, as it landed. `intent` is null when it is not published. */
+export function checkContent(completion, intent, target) {
   const add = collector();
-  const digest = contentDigest(target);
+  const collection = completion.crossingCompletion.crossingTargetURI.split('/')[3];
+  // The digest rule follows the collection, so a record can't avoid it by naming another type.
+  if (hasDigestRule(collection)) {
+    add('the target\'s $type is its collection', target.$type === collection, target.$type);
+    add('no record contains the content that crossed', !repeatsContent([completion, intent], target));
+  }
+  if (!intent) return add.out;
+  const digest = contentDigest({ ...target, $type: collection });
   if (digest) add('the content that landed is what was authorized', digest === intent.crossingIntent?.authorizedContentDigest, digest);
-  else add.note(`no digest rule is defined for ${target.$type}, so the authorized content was not checked`);
+  else add.note(`no digest rule is defined for ${collection}, so the authorized content was not checked`);
   return add.out;
 }
