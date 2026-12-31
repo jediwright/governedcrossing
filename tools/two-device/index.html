@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phone to Mac crossing test</title>
+<style>
+  :root { color-scheme: light dark; --line: #8886; --go: #0a5bd3; }
+  body { font: 17px/1.5 system-ui, sans-serif; margin: 0 auto; max-width: 32rem; padding: 1.25rem 1rem 3rem; }
+  h1 { font-size: 1.4rem; line-height: 1.25; margin: 0 0 .75rem; }
+  h2 { font-size: 1.1rem; margin: 1.5rem 0 .25rem; }
+  label { display: block; font-weight: 600; margin: 1rem 0 .3rem; }
+  input, textarea { box-sizing: border-box; width: 100%; font: inherit; padding: .7rem; border: 1px solid var(--line); border-radius: .6rem; }
+  #code { font-size: 1.6rem; letter-spacing: .3em; }
+  button { width: 100%; font: inherit; font-weight: 600; padding: .85rem; margin-top: 1.25rem; border: 0; border-radius: .6rem; background: var(--go); color: #fff; }
+  button:disabled { opacity: .5; }
+  #status { border-left: 4px solid var(--line); padding: .3rem 0 .3rem .75rem; min-height: 1.5em; }
+  #status.good { border-color: #1a8f4a; } #status.bad { border-color: #c4322b; }
+  #match { font-size: .95rem; } #words { font: 600 1.05rem ui-monospace, monospace; white-space: nowrap; }
+</style>
+<h1>Phone to Mac crossing test</h1>
+<p id="status" role="status" aria-live="polite">Loading…</p>
+<p id="match" hidden>Check that your Mac also shows <span id="words"></span></p>
+<section id="start" hidden>
+  <label for="code">Code shown on your Mac</label>
+  <input id="code" inputmode="numeric" autocomplete="off" maxlength="7">
+  <button id="pair">Connect</button>
+  <p>Keep this page open until the test ends. Reloading it erases the phone's key.</p>
+</section>
+<section id="write" hidden>
+  <h2>Write a note</h2>
+  <label for="title">Title</label>
+  <input id="title" autocomplete="off">
+  <label for="text">Text</label>
+  <textarea id="text" rows="5"></textarea>
+  <button id="share">Let my Mac read this note</button>
+</section>
+<section id="remove" hidden>
+  <h2>Take permission away</h2>
+  <p>Your Mac will then try to cross the same note again. It should refuse.</p>
+  <button id="revoke">Remove my Mac's permission</button>
+</section>
+<section id="done" hidden>
+  <h2>Result</h2>
+  <p id="summary"></p>
+  <p>You can close this page. The full result is on your Mac.</p>
+</section>
+<script type="module" src="/app.js"></script>
+</html>

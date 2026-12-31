@@ -59,6 +59,23 @@ Read the text for private details first. The tools look only for addresses, iden
 
 Step 1 imports the text into a new access-controlled document, then saves that document and the assembly document in the store's `source` folder before anything is published. These copies are not encrypted. They hold the text and the notes, but not the access grants or any earlier drafts. If you show someone the signed intent, the copies let you show the document behind it too.
 
+## Two devices
+
+`npm run two-device` rehearses a crossing whose source is written on another device, usually a phone on the same Wi-Fi. It prints an address and a code for the phone's browser. Then:
+
+1. The phone makes its own key, writes a note into an access-controlled document, and gives this computer read access.
+2. This computer reads the note, rehearses the crossing, signs it with a throwaway key and runs step 3.
+3. The phone removes the access. This computer tries the same note again and should refuse.
+
+It passes if the first attempt completes, the second is refused with no record written, and an edit made before the removal arrives but one made after it doesn't. The result is in `two-device-result.json` in the store folder. It never signs in, and it has no code that publishes.
+
+What to know before relying on it:
+
+- The page is served over plain http, so someone on the same network could read the code or change the page. Use a network you trust and a made-up note.
+- This computer sends the phone the page's code. The two devices are separate, but the phone is not running independent software.
+- This computer keeps the copy it read before the removal. The refusal is this tool checking its access, not the note becoming unreadable.
+- One person holding both devices does not show that one person gave permission to another.
+
 ## Setup
 
 - Node 22 or later. Run `npm ci` in this folder.
@@ -90,3 +107,4 @@ Signatures follow the ATProtocol Attestation Specification v1.0 and `CONFORMANCE
 | `verify.mjs`, `verify-core.mjs` | Read-only check of a published record. |
 | `vectors.mjs`, `vectors/`, `vectors.test.mjs` | Test vectors and the test that runs them. |
 | `proto-resolve.mjs`, `proto-hooks.mjs` | Let step 1 load the crossing code's dependencies from the `employment-seam` clone. |
+| `two-device/` | The two-device rehearsal: `start.mjs` starts it, `mac.mjs` is this computer's side, `phone.mjs` and `index.html` are the phone's page, and `party.mjs`, `link.mjs` and `plain-crypto.mjs` are shared parts. |
