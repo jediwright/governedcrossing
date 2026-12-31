@@ -28,7 +28,7 @@ It reports three results:
 | Result | What it covers |
 |---|---|
 | Signature | Each inline signature, against the key in the signer's DID document. |
-| Rules | The lexicon and the `CONFORMANCE.md` rules that can be checked from outside. For a completion, also its intent, the link between them, and whether the content that landed gives the digest the intent authorized. |
+| Rules | The lexicon and the `CONFORMANCE.md` rules that can be checked from outside. For a completion, also its intent, the link between them, and whether the content that landed gives the digest the intent authorized. An intent that is not published is noted, and is not a failure. |
 | Target | For a completion, whether the record at `crossingTargetURI` still has the CID the completion names. If not, it was changed after the crossing or never matched, and the verifier can't tell which. |
 
 It exits with 0 if everything passes, 1 if something fails, and 3 if the target could not be read. A pass does not show that the emitter's statements are true.
@@ -38,6 +38,8 @@ It exits with 0 if everything passes, 1 if something fails, and 3 if the target 
 `npm test` runs the verifier over the records in `vectors/`, with no network. Each vector states the expected results. They are signed with a throwaway key, except the live examples. `npm run vectors` rebuilds them.
 
 Step 1 has two test modes. `--dry-run` signs in and runs the whole path, but the publish is rejected, so nothing is written. `--rehearse` uses no network at all; step 2 then takes `--throwaway-key`, and step 4 refuses the folder.
+
+For a source that is not public, add `--private-source` to step 1. The entry then carries no `seamCrossingRef`, steps 1 and 3 search the entry and the completion for source details, and step 4 publishes only the completion. The signed intent stays in the store. Keep it: it is the only way to show the source later, and it can be checked against the completion. If it names someone else's space or content, show it only with their agreement. If even the existence of the source must stay private, skip step 4. For any other crossing, `--completion-only` in step 4 also keeps the intent in the store.
 
 ## Setup
 
@@ -64,6 +66,7 @@ Signatures follow the ATProtocol Attestation Specification v1.0 and `CONFORMANCE
 | `lib.mjs` | Encoding, CIDs, signing and verification, the store, the clone check. |
 | `projection.mjs` | The field mapping onto the lexicon. |
 | `checks.mjs` | The offline check used by steps 3 and 4. |
+| `leak.mjs` | Searches records for details of a private source. |
 | `rules.mjs` | The rules shared by the offline check and the verifier. |
 | `verify.mjs`, `verify-core.mjs` | Read-only check of a published record. |
 | `vectors.mjs`, `vectors/`, `vectors.test.mjs` | Test vectors and the test that runs them. |

@@ -10,6 +10,7 @@ import {
   EMITTER_DID, KEY_PUBLIC_DIDKEY, KEY_REF, RECORD_NSID, SIGNATURE_TYPE,
   contentDigest, linkCid, publicFromDidKey, readJson, recordCid, signedCid, unb64, verifyCid,
 } from './lib.mjs';
+import { findLeaks } from './leak.mjs';
 import { projectCompletion, projectIntent } from './projection.mjs';
 import { checkPair, checkRecord, loadLexicons } from './rules.mjs';
 
@@ -116,6 +117,12 @@ export async function runChecks(folder) {
   const landed = (await recordCid(payload)).toString();
   add('5 Target', 'crossingTargetCID is the CID of the published entry', completion.crossingCompletion?.crossingTargetCID === landed, landed);
   add('5 Target', 'authorizedContentDigest is the digest of the published content', ci.authorizedContentDigest === contentDigest(payload), ci.authorizedContentDigest);
+
+  // Section 5: private sources. The intent names the source, and step 4 does not publish it.
+  if (run.sourceIsPrivate) {
+    add('5 Private source', 'the entry holds no source details', findLeaks(oldIntent, payload, intent.emittedBy).length === 0);
+    add('5 Private source', 'the completion holds no source details', findLeaks(oldIntent, completion, intent.emittedBy).length === 0);
+  }
 
   // Section 7: references
   const expectedLink = (await linkCid(intent)).toString();

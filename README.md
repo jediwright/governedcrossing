@@ -40,7 +40,7 @@ The host accepted both records without validating them and reported the validati
 
 **Finding the record from the entry**
 
-The entry doesn't point to its crossing record, but the completion names the entry, so an index of crossing records can look it up in that direction. I tested this on 18 December 2026 with a temporary index running HappyView on [HappyProto](https://happyproto.at/), a hosting service I don't run. Starting from the entry, it found the completion, and the intent led to the same completion. Both records came back with unchanged CIDs and signatures that still verified, with no account needed.
+The entry doesn't point to its crossing record. It does carry a `seamCrossingRef`, which holds the source document's address and a hash of the crossing code's original intent, before it was put into this format. That intent isn't published, so the hash can't be looked up. The tools leave this field out when a source is private. The completion names the entry, so an index of crossing records can look it up in that direction. I tested this on 18 December 2026 with a temporary index running HappyView on [HappyProto](https://happyproto.at/), a hosting service I don't run. Starting from the entry, it found the completion, and the intent led to the same completion. Both records came back with unchanged CIDs and signatures that still verified, with no account needed.
 
 Two things to know if you build an index of these records:
 
@@ -60,6 +60,7 @@ I set up the index and wrote the queries and checks, so this is not independent 
 
 - **The record lives with the person.** The canonical copy of a crossing record stays on the emitting party's own system. AT Protocol carries copies of it, never its home.
 - **A public copy discloses no more than the crossing did.** When a crossing is itself public, the full record may be published. When it is private, at most a small commitment is published (a fingerprint of the record, who issued it, and when); the full record travels privately to the other party.
+- **A private source can stay private.** When something from a private place is published, the completion can be published without the intent that names the source. The intent stays with the emitter.
 - **Crossings that did not go through leave no public trace.** Nothing is published about a blocked crossing, or about one whose act the emitter has not seen succeed. The record stays with the party.
 - **Records are signed and non-repudiable.** Every record carries its emitter's signature, following the [ATProtocol Attestation Specification v1.0](https://tangled.org/strings/ngerakines.me/3m3fy2xuahc22). This is a deliberate difference from permissioned spaces, which are designed to be deniable.
 - **Records describe what crossed; they never contain it.** A record carries digests and references only.

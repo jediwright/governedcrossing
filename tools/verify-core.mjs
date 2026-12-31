@@ -63,7 +63,7 @@ export async function verifyRecord({ record, repo, collection }, net) {
       rules.push(...checkRecord(intent, lex).map((r) => ({ ...r, rule: `${intent.recordType}: ${r.rule}` })));
       rules.push(...await checkPairAsync(record, intent));
     } else if (upstreamId) {
-      rules.push({ status: 'fail', rule: `the intent ${upstreamId} is published`, detail: `${searched} records searched` });
+      rules.push({ status: 'note', rule: `the intent is not published (${searched} records searched), so the link, the grantor and what was authorized were not checked`, detail: '' });
     }
 
     const { crossingTargetURI: uri, crossingTargetCID: cid } = record.crossingCompletion ?? {};

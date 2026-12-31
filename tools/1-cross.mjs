@@ -9,6 +9,10 @@
 //   --rehearse   no sign-in and no network. The publish is simulated. For
 //                testing steps 2 and 3 with a throwaway key.
 //
+// --private-source  the source is not public. The entry is searched for source
+//                details before it is published and carries no seamCrossingRef,
+//                and step 4 publishes only the completion.
+//
 // The prototype is used in place. This file follows the single-input path of
 // its scripts/run-crossing.ts and calls its src/ modules unmodified.
 
@@ -27,10 +31,12 @@ import {
   assertOutsideGit, assertPrototypePinned, ensureDir, flag, option, readEnvFile,
   recordCid, storeRoot, utcDate, writeJson,
 } from './lib.mjs';
+import { findLeaks } from './leak.mjs';
 
 const TAG = '[cross]';
 const DRY_RUN = flag('dry-run');
 const REHEARSE = flag('rehearse');
+const PRIVATE_SOURCE = flag('private-source');
 const MODE = REHEARSE ? 'rehearsal' : DRY_RUN ? 'dry-run' : 'live';
 const RUN_LABEL = option('label', 'run-9');
 const HORIZON_S = Number(option('horizon-s', '120'));
@@ -66,6 +72,7 @@ ensureDir(join(folder, 'old-shape'));
 const runFile = join(folder, 'run.json');
 const run = {
   mode: MODE,
+  sourceIsPrivate: PRIVATE_SOURCE,
   label: RUN_LABEL,
   startedAt: startedAt.toISOString(),
   prototype: { repository: 'jediwright/employment-seam', commit: protoHead },
@@ -261,6 +268,9 @@ async function main() {
       writeJson(join(folder, 'old-shape', 'intent.json'), JSON.parse(JSON.stringify(minted)));
       run.status = 'intent-stored';
       saveRun();
+      if (PRIVATE_SOURCE && findLeaks(minted, rec, did).length) {
+        throw new Error('the entry contains details of its private source. Nothing was published.');
+      }
       publishedPayload = rec;
       if (REHEARSE) {
         return {
@@ -273,7 +283,8 @@ async function main() {
     },
     record,
     timings,
-    attachSeamCrossingRef: true,
+    // This reference holds the source's address and a hash of the unpublished intent.
+    attachSeamCrossingRef: !PRIVATE_SOURCE,
   });
 
   const log = [];

@@ -93,7 +93,7 @@ async function baseCompletion() {
 }
 
 /** Changes are made before signing, except afterSigning. */
-export async function build({ name, about, expect, intent: editIntent, completion: editCompletion, afterSigning, targets }) {
+export async function build({ name, about, expect, intent: editIntent, completion: editCompletion, afterSigning, targets, publishIntent = true }) {
   const i = await baseIntent();
   await editIntent?.(i);
   const intent = await sign(i);
@@ -102,7 +102,7 @@ export async function build({ name, about, expect, intent: editIntent, completio
   await editCompletion?.(c);
   const completion = await sign(c);
   afterSigning?.({ intent, completion });
-  return { name, about, expect, subject: completion, repository: EMITTER, published: [intent, completion], targets: targets ?? { [TARGET]: entry }, didDocuments };
+  return { name, about, expect, subject: completion, repository: EMITTER, published: publishIntent ? [intent, completion] : [completion], targets: targets ?? { [TARGET]: entry }, didDocuments };
 }
 
 const PASS = { signature: 'PASS', rules: 'PASS', target: 'PASS', overall: 'PASS' };
@@ -110,6 +110,7 @@ const RULES = { signature: 'PASS', rules: 'FAIL', target: 'PASS', overall: 'FAIL
 
 export const CASES = [
   { name: 'valid-pair', about: 'A correct intent and completion.', expect: PASS },
+  { name: 'completion-alone', about: 'The intent is not published. Allowed, and noted.', expect: PASS, publishIntent: false },
   { name: 'altered-after-signing', about: 'The completion was changed after it was signed.', expect: { ...PASS, signature: 'FAIL', overall: 'FAIL' }, afterSigning: ({ completion }) => { completion.emittedAt = '2026-12-30T17:00:03.000Z'; } },
   { name: 'missing-salt', about: 'The completion has no salt.', expect: RULES, completion: (c) => { delete c.salt; } },
   { name: 'exposure-overclaim', about: 'A public write that claims attestation.', expect: RULES, intent: (i) => { i.boundType = 'attestation'; i.crossingIntent.declaredBoundType = 'attestation'; }, completion: (c) => { c.boundType = 'attestation'; } },

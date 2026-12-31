@@ -47,6 +47,17 @@ If the content that landed does not give the authorized digest, it is not what w
 
 The target named by a completion is in the repository of the intent's `targetDID` and in the collection named by `targetLexicon`. A completion is not dated before its intent.
 
+**Public and private crossings.** A substrate crossing is public when anyone can read the target, and private otherwise. The source does not decide this: a public crossing may have a private source.
+
+**Completions published alone.** An emitter may publish a `crossing-completion` without its `crossing-intent`, and need not say why. The completion is conformant. Its `chainReference` still holds the intent's `recordId` and link CID.
+
+**Private sources.** When the source of a public crossing is not itself public:
+
+- No published record, including the record that crossed, carries the source's address, content address, lineage or grant reference, or anything else that identifies it.
+- The `crossing-intent` names the source, so it is not published. It stays on the emitter's own system. The emitter may show it privately to anyone it chooses, who can check it against the completion's `chainReference`. When it names a space or content that belongs to someone else, the emitter shows it only with the owner's agreement. The link CID covers the intent's `salt`, so a guess at the source can't be confirmed from the completion.
+- A link from the record that crossed to an unpublished earlier version is removed before the intent is emitted.
+- When the existence of the source must itself stay private, the emitter publishes no crossing record.
+
 ## 6. Commitments
 
 - For a completed private substrate crossing, the emitter may publish a commitment (`org.governedcrossing.temp.commitment`) to the `crossing-completion` in its own repository, after the completion is emitted. Commitments are optional and make no claim that every crossing is committed. No commitment is made to a `crossing-intent`, and none yet for other record types.
@@ -74,3 +85,7 @@ A record never contains the content that crossed; only digests and references.
 - Where a crossing attempt is public by other means, the absence of a record reads as no response.
 - Private governed crossings of record types other than substrate crossings have no public commitment yet.
 - Access changes are not yet recordable (§8).
+- A completion published without its intent shows that an unpublished intent exists. It does not show who authorized the crossing, or what was authorized.
+- Whoever is given a private intent holds lasting, signed proof of what it says about the source, and can pass it on. The proof is of the emitter's statement, not of its truth.
+- Nothing in a record shows whether the owner of a private source agreed to a private intent being shown.
+- These rules do not yet say when a published intent may name a public source that belongs to someone else.

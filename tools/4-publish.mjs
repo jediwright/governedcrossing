@@ -1,5 +1,6 @@
-// Step 4 of 4. Network write. Publishes the two signed records to the
-// emitter's repository, intent first, then reads each back and compares.
+// Step 4 of 4. Network write. Publishes the signed records to the emitter's
+// repository, intent first, then reads each back and compares. When the source
+// is private, or with --completion-only, the intent stays in the store.
 //
 //   npm run publish-records -- --store <crossing folder> --yes
 //
@@ -40,11 +41,15 @@ console.log(`${TAG} offline check passes: ${report.results.length} of ${report.r
 
 const intent = readJson(join(folder, 'records', 'intent.json'));
 const completion = readJson(join(folder, 'records', 'completion.json'));
+const { sourceIsPrivate } = readJson(join(folder, 'run.json'));
+const completionOnly = sourceIsPrivate || flag('completion-only');
+const toPublish = completionOnly ? [['completion', completion]] : [['intent', intent], ['completion', completion]];
 
 if (!flag('yes')) {
-  console.log(`${TAG} this will write two permanent public records to ${EMITTER_DID}, collection ${RECORD_NSID}:`);
-  console.log(`${TAG}   intent     ${intent.recordId}`);
-  console.log(`${TAG}   completion ${completion.recordId}`);
+  console.log(`${TAG} this will write ${toPublish.length} permanent public record(s) to ${EMITTER_DID}, collection ${RECORD_NSID}:`);
+  for (const [name, record] of toPublish) console.log(`${TAG}   ${name.padEnd(10)} ${record.recordId}`);
+  if (completionOnly) console.log(`${TAG} the intent stays in ${folder}. The completion shows that it exists.`);
+  if (sourceIsPrivate) console.log(`${TAG} if the existence of the source must stay private, do not publish the completion either.`);
   console.log(`${TAG} run again with --yes to publish.`);
   process.exit(0);
 }
@@ -113,15 +118,14 @@ async function publishOne(name, record) {
   return same;
 }
 
-const okIntent = await publishOne('intent', intent);
-const okCompletion = await publishOne('completion', completion);
+let allMatch = true;
+for (const [name, record] of toPublish) allMatch = (await publishOne(name, record)) && allMatch;
 published.finishedAt = new Date().toISOString();
 writeJson(publishedFile, published, { overwrite: true });
 
 console.log(`\n${TAG} AT-URIs:`);
-console.log(`  ${published.records.intent.uri}`);
-console.log(`  ${published.records.completion.uri}`);
-if (!okIntent || !okCompletion) {
+for (const { uri } of Object.values(published.records)) console.log(`  ${uri}`);
+if (!allMatch) {
   console.error(`${TAG} a published record does not match its local copy. Report this before linking the records anywhere.`);
   process.exit(1);
 }
