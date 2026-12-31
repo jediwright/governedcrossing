@@ -4,20 +4,35 @@
 //
 //   npm run verify -- at://<did>/org.governedcrossing.temp.crossingRecord/<rkey>
 //
+// To check an intent that its emitter gave you privately against a published
+// completion. The file is read locally and is not sent anywhere:
+//
+//   npm run verify -- at://<completion> --intent <file>
+//
 // No sign-in. Uses the same encoding code as the other tools in this folder, so
 // it is a way to reproduce the check, not an independent implementation.
 
-import { RECORD_NSID } from './lib.mjs';
+import { RECORD_NSID, flag, option, readJson } from './lib.mjs';
 import { verifyRecord } from './verify-core.mjs';
 
 const AT_URI = /^at:\/\/(did:[a-z]+:[^/]+)\/([^/]+)\/([^/]+)$/;
 const uri = process.argv[2];
 const m = uri?.match(AT_URI);
 if (!m) {
-  console.error('Usage: npm run verify -- at://<did>/<collection>/<record key>');
+  console.error('Usage: npm run verify -- at://<did>/<collection>/<record key> [--intent <file>]');
   process.exit(2);
 }
 const [, repo, collection] = m;
+let privateIntent = null;
+if (flag('intent')) {
+  try {
+    privateIntent = readJson(option('intent', ''));
+    if (privateIntent?.recordType !== 'crossing-intent') throw new Error('it is not a crossing-intent record');
+  } catch (e) {
+    console.error(`The intent file could not be used: ${e.message}`);
+    process.exit(2);
+  }
+}
 
 async function getJson(url) {
   const res = await fetch(url);
@@ -78,7 +93,12 @@ if (!record) {
   process.exit(1);
 }
 console.log(`${uri}\n  record ${record.recordId}, ${record.recordType}, emitted by ${record.emittedBy}`);
-const out = await verifyRecord({ record, repo, collection }, { didDocument, getRecord, findRecord });
+if (privateIntent && record.recordType !== 'crossing-completion') {
+  console.error('--intent needs the address of a completion.');
+  process.exit(2);
+}
+if (privateIntent) console.log('  checked with a private intent from a file');
+const out = await verifyRecord({ record, repo, collection, privateIntent }, { didDocument, getRecord, findRecord });
 for (const [name, items] of Object.entries(out.items)) {
   console.log(`\n${name}`);
   for (const i of items) console.log(`  ${i.status.toUpperCase()}  ${i.rule}${i.status === 'fail' && i.detail ? `  [${i.detail}]` : ''}`);

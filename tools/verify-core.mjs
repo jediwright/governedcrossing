@@ -45,18 +45,21 @@ const summary = (items) => (items.some((i) => i.status === 'fail') ? 'FAIL' : 'P
 /**
  * net.didDocument(did), net.getRecord(uri) -> value or null when it does not
  * exist, net.findRecord(did, recordId) -> { record, searched }.
+ * `privateIntent` is an intent received from the emitter. It is used in place
+ * of a published one.
  */
-export async function verifyRecord({ record, repo, collection }, net) {
+export async function verifyRecord({ record, repo, collection, privateIntent = null }, net) {
   const { lex } = loadLexicons();
   const signature = await checkSignatures(record, net, record.recordType);
   const rules = [{ status: collection === RECORD_NSID ? 'pass' : 'fail', rule: `collection is ${RECORD_NSID}`, detail: collection }];
   rules.push(...checkRecord(record, lex).map((r) => ({ ...r, rule: `${record.recordType}: ${r.rule}` })));
   let intent = null;
+  if (privateIntent && record.recordType !== 'crossing-completion') throw new Error('An intent can be checked only against a completion.');
   let target = { status: 'n/a', detail: 'only a completion names a target' };
 
   if (record.recordType === 'crossing-completion') {
     const upstreamId = record.chainReference?.recordId;
-    const { record: found, searched } = upstreamId ? await net.findRecord(repo, upstreamId) : { record: null, searched: 0 };
+    const { record: found, searched } = privateIntent ? { record: privateIntent, searched: 0 } : upstreamId ? await net.findRecord(repo, upstreamId) : { record: null, searched: 0 };
     intent = found;
     if (intent) {
       signature.push(...await checkSignatures(intent, net, intent.recordType));

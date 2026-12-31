@@ -12,18 +12,24 @@
 // --private-source  the source is not public. The entry is searched for source
 //                details before it is published and carries no seamCrossingRef,
 //                and step 4 publishes only the completion.
+// --entry <file> publishes your own text instead of the worked example. A
+//                Markdown file: the first line is "# Title", the rest is the
+//                content. A live run shows the text and stops unless --yes is given.
+// --notes <file> private notes to keep in the source document beside the text.
+//                They are never published. Needs --entry and --private-source.
 //
 // The prototype is used in place. This file follows the single-input path of
 // its scripts/run-crossing.ts and calls its src/ modules unmodified.
 
 import { pathToFileURL } from 'node:url';
-import { existsSync } from 'node:fs';
+import { existsSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { randomBytes } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { AtpAgent } from '@atproto/api';
 import WebSocket from 'ws';
 import '@automerge/automerge-subduction';
-import { Repo } from '@automerge/automerge-repo';
+import * as Automerge from '@automerge/automerge';
+import { Repo, decodeHeads, encodeHeads } from '@automerge/automerge-repo';
 import { DummyStorageAdapter } from '@automerge/automerge-repo/helpers/DummyStorageAdapter.js';
 import { initializeAutomergeRepoKeyhive, Access } from '@automerge/automerge-repo-keyhive';
 import {
@@ -31,7 +37,8 @@ import {
   assertOutsideGit, assertPrototypePinned, ensureDir, flag, option, readEnvFile,
   recordCid, storeRoot, utcDate, writeJson,
 } from './lib.mjs';
-import { findLeaks } from './leak.mjs';
+import { readEntry, readNotes } from './entry.mjs';
+import { findLeaks, findNotes } from './leak.mjs';
 
 const TAG = '[cross]';
 const DRY_RUN = flag('dry-run');
@@ -46,6 +53,39 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // The entry title carries the emitter's local calendar date. Record timestamps and the store folder stay in UTC.
 const localDate = (d) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+// --- the text ---------------------------------------------------------------
+
+function readTexts() {
+  for (const name of ['entry', 'notes']) {
+    if (flag(name) && !option(name, null)) throw new Error(`Pass a file: --${name} <file>.`);
+  }
+  const entryFile = option('entry', null);
+  const notesFile = option('notes', null);
+  if (notesFile && !(entryFile && PRIVATE_SOURCE)) throw new Error('--notes needs --entry and --private-source.');
+  const entry = entryFile ? readEntry(entryFile) : null;
+  const notes = notesFile ? readNotes(notesFile) : null;
+  const repeated = notes ? findNotes(notes, entry) : [];
+  if (repeated.length) {
+    throw new Error(`The entry repeats ${repeated.length} line(s) of the private notes. Remove them from one of the two files:\n  ${repeated.join('\n  ')}`);
+  }
+  return { entry, notes };
+}
+
+let texts;
+try {
+  texts = readTexts();
+} catch (e) {
+  console.error(`${TAG} ${e.message}`);
+  process.exit(1);
+}
+if (texts.entry && MODE === 'live' && !flag('yes')) {
+  console.log(`${TAG} this will be published permanently from ${EMITTER_DID}:\n\n# ${texts.entry.title}\n\n${texts.entry.content}\n`);
+  if (texts.notes) console.log(`${TAG} the notes file is not published.`);
+  console.log(`${TAG} read it for private details: the tool looks only for addresses, identifiers and lines repeated from the notes.`);
+  console.log(`${TAG} run again with --yes to publish. Nothing has been published.`);
+  process.exit(0);
+}
 
 const { dir: protoRoot, head: protoHead } = assertPrototypePinned();
 const proto = join(protoRoot, 'substrate-crossing');
@@ -206,6 +246,42 @@ function makeGate(author, actorIndividualId) {
   };
 }
 
+// --- the private copy of the source -------------------------------------------
+
+const sameContent = (a, b) => ['title', 'content', 'createdAt'].every((k) => a[k] === b[k]);
+
+/**
+ * Saves both documents the intent names, unencrypted, and reads them back: the
+ * source the text came from, and the assembly document it was copied into. The
+ * access grants are not saved.
+ */
+async function saveSource(sourceHandle, assemblyHandle, intent, presented) {
+  const dir = join(folder, 'source');
+  ensureDir(dir);
+  const [lineage] = intent.sourceLineage;
+  const documents = [
+    ['source', sourceHandle, lineage.documentURI, lineage.documentCID],
+    ['assembly', assemblyHandle, intent.sourceDocumentURI, intent.sourceDocumentCID],
+  ];
+  run.sourceFiles = {};
+  const keep = (name, bytes) => {
+    writeFileSync(join(dir, name), bytes, { mode: 0o600, flag: 'wx' });
+    run.sourceFiles[name] = createHash('sha256').update(bytes).digest('hex');
+  };
+  for (const [name, handle, uri, heads] of documents) {
+    const bytes = Automerge.save(await handle.doc());
+    const at = Automerge.view(Automerge.load(bytes), decodeHeads(heads.split(',')));
+    if (handle.url !== uri || encodeHeads(Automerge.getHeads(at)).join(',') !== heads || !sameContent(at, presented)) {
+      throw new Error(`the saved ${name} document is not the one the intent names. Nothing was published.`);
+    }
+    keep(`${name}.automerge`, bytes);
+    if (name === 'source') {
+      keep('source.json', JSON.stringify({ documentURI: uri, documentCID: heads, ...JSON.parse(JSON.stringify(at)) }, null, 2) + '\n');
+    }
+  }
+  saveRun();
+}
+
 // --- the crossing -----------------------------------------------------------
 
 async function main() {
@@ -215,11 +291,12 @@ async function main() {
   if (!actorIndividual) throw new Error('the author could not resolve the crossing actor');
   const gate = makeGate(author, actorIndividual.id);
 
-  // The source document: created here, for this example, by the author party.
+  // The source document: created here by the author party, from the files given or the worked example.
   const source = await author.repo.create2({
-    title: ENTRY_TITLE(localDate(startedAt)),
-    content: ENTRY_BODY,
+    title: texts.entry?.title ?? ENTRY_TITLE(localDate(startedAt)),
+    content: texts.entry?.content ?? ENTRY_BODY,
     createdAt: startedAt.toISOString(),
+    ...(texts.notes ? { notes: texts.notes } : {}),
   });
   await grantWithPoll(author, source.url, actorCard, Access.read());
   console.log(`${TAG} source document created and read access granted: ${source.url}`);
@@ -268,6 +345,7 @@ async function main() {
       writeJson(join(folder, 'old-shape', 'intent.json'), JSON.parse(JSON.stringify(minted)));
       run.status = 'intent-stored';
       saveRun();
+      await saveSource(actorSource, asm, minted, presented);
       if (PRIVATE_SOURCE && findLeaks(minted, rec, did).length) {
         throw new Error('the entry contains details of its private source. Nothing was published.');
       }

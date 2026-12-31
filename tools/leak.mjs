@@ -47,3 +47,11 @@ export function findLeaks(source, value, emitter) {
   walk(value);
   return sourceTerms(source, emitter).filter((term) => strings.some((s) => s.includes(term)));
 }
+
+const squash = (text) => text.replace(/\s+/g, ' ').trim();
+
+/** Lines of the private notes, 20 characters or longer, that also appear in the entry. */
+export function findNotes(notes, { title, content }) {
+  const text = squash(`${title}\n${content}`);
+  return notes.split(/\r?\n/).map(squash).filter((line) => line.length >= 20 && text.includes(line));
+}

@@ -10,7 +10,7 @@ import {
   EMITTER_DID, KEY_PUBLIC_DIDKEY, KEY_REF, RECORD_NSID, SIGNATURE_TYPE,
   contentDigest, linkCid, publicFromDidKey, readJson, recordCid, signedCid, unb64, verifyCid,
 } from './lib.mjs';
-import { findLeaks } from './leak.mjs';
+import { findLeaks, findNotes } from './leak.mjs';
 import { projectCompletion, projectIntent } from './projection.mjs';
 import { checkPair, checkRecord, loadLexicons } from './rules.mjs';
 
@@ -122,6 +122,19 @@ export async function runChecks(folder) {
   if (run.sourceIsPrivate) {
     add('5 Private source', 'the entry holds no source details', findLeaks(oldIntent, payload, intent.emittedBy).length === 0);
     add('5 Private source', 'the completion holds no source details', findLeaks(oldIntent, completion, intent.emittedBy).length === 0);
+  }
+  // Folders made before the source was saved have no sourceFiles.
+  if (run.sourceFiles) {
+    for (const [name, digest] of Object.entries(run.sourceFiles)) {
+      const path = join(folder, 'source', name);
+      add('Saved source', `${name} is unchanged since the crossing`,
+        existsSync(path) && createHash('sha256').update(readFileSync(path)).digest('hex') === digest);
+    }
+    const source = readJson(join(folder, 'source', 'source.json'));
+    const [lineage] = oldIntent.sourceLineage;
+    add('Saved source', 'source.json is the document the intent names',
+      source.documentURI === lineage.documentURI && source.documentCID === lineage.documentCID);
+    if (source.notes) add('Saved source', 'the entry repeats no line of the private notes', findNotes(source.notes, payload).length === 0);
   }
 
   // Section 7: references
