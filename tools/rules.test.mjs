@@ -218,15 +218,45 @@ test('the result is incomplete when the emitter\'s repository can\'t be searched
   noted(out, 'could not be searched for the intent (unreachable)');
 });
 
-test('a target in someone else\'s repository, and a status other than asserted, are noted', async () => {
+test('a target in someone else\'s repository needs its owner\'s countersignature on the completion', async () => {
+  const rule = 'the target is in the emitter\'s repository, or its owner countersigned';
   const uri = `at://${OTHER}/com.whtwnd.blog.entry/theirs`;
-  const v = await make({
+  const theirs = () => make({
     intent: (i) => { i.crossingIntent.targetDID = OTHER; },
-    completion: (c) => { c.crossingCompletion.crossingTargetURI = uri; c.provenanceStatus = 'contested'; c.provenanceStatusBasis = 'Disputed.'; },
+    completion: (c) => { c.crossingCompletion.crossingTargetURI = uri; },
     targets: { [uri]: entry },
   });
-  const out = await verify(v);
-  noted(out, 'Nothing here shows that its owner took part');
+  const v = await theirs();
+  fails(await verify(v), rule);
+  fails(await verify({ ...v, published: [v.subject] }), rule);
+
+  const signed = await theirs();
+  signed.subject.signatures.push(await signedBy(signed.subject, otherKey, `${OTHER}#key`, 'counterparty'));
+  assert.equal((await verify(signed)).overall, 'PASS');
+
+  const wrongRole = await theirs();
+  wrongRole.subject.signatures.push(await signedBy(wrongRole.subject, otherKey, `${OTHER}#key`, 'institution'));
+  fails(await verify(wrongRole), rule);
+
+  const onIntentOnly = await theirs();
+  const intent = intentOf(onIntentOnly);
+  intent.signatures.push(await signedBy(intent, otherKey, `${OTHER}#key`, 'counterparty'));
+  fails(await verify(onIntentOnly), rule);
+
+  const emitterAsOwner = await theirs();
+  emitterAsOwner.subject.signatures.push({ ...emitterAsOwner.subject.signatures[0], role: 'counterparty' });
+  fails(await verify(emitterAsOwner), rule);
+
+  const forged = await theirs();
+  const wrongKey = createHash('sha256').update('governedcrossing test: a forger').digest();
+  forged.subject.signatures.push(await signedBy(forged.subject, wrongKey, `${OTHER}#key`, 'counterparty'));
+  const out = await verify(forged);
+  assert.deepEqual([out.signature, out.overall], ['FAIL', 'FAIL']);
+});
+
+test('a status other than asserted is noted', async () => {
+  const out = await verify(await make({ completion: (c) => { c.provenanceStatus = 'contested'; c.provenanceStatusBasis = 'Disputed.'; } }));
+  assert.equal(out.overall, 'PASS');
   noted(out, 'marks this record as contested');
 });
 

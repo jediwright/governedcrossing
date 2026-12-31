@@ -115,7 +115,9 @@ export function checkRecord(record, lex) {
     if (isPublicAtUri(cc.crossingTargetURI)) {
       add('a public write claims exposure-unbounded', record.boundType === 'exposure-unbounded', record.boundType);
       const [repo] = cc.crossingTargetURI.slice('at://'.length).split('/');
-      if (repo !== record.emittedBy) add.note(`the target is in the repository of ${repo}, not the emitter's. Nothing here shows that its owner took part`);
+      // Whether that countersignature is genuine is part of the signature result.
+      add('the target is in the emitter\'s repository, or its owner countersigned', repo === record.emittedBy
+        || signaturesOf(record).some((s) => s.$type === SIGNATURE_TYPE && s.role === 'counterparty' && typeof s.key === 'string' && s.key.split('#')[0] === repo), repo);
     }
   }
   return add.out;

@@ -47,6 +47,8 @@ If the content that landed does not give the authorized digest, it is not what w
 
 The target named by a completion is in the repository of the intent's `targetDID` and in the collection named by `targetLexicon`. A completion is not dated before its intent.
 
+**Whose target it is.** The target of a public crossing is in the emitter's own repository, or the `crossing-completion` carries an inline countersignature from the owner of the repository it is in: `role: counterparty`, with a `key` that belongs to that repository's DID. Without one, the completion is not conformant, because anyone could name a stranger's record as their own crossing. A remote countersignature does not meet this rule yet (§3).
+
 **Public and private crossings.** A substrate crossing is public when anyone can read the target, and private otherwise. The source does not decide this: a public crossing may have a private source.
 
 **Completions published alone.** An emitter may publish a `crossing-completion` without its `crossing-intent`, and need not say why. The completion is conformant. Its `chainReference` still holds the intent's `recordId` and link CID.
@@ -87,6 +89,7 @@ A record never contains the content that crossed; only digests and references.
 - Access changes are not yet recordable (§8).
 - A completion published without its intent shows that an unpublished intent exists. It does not show who authorized the crossing, or what was authorized.
 - Whoever is given a private intent holds lasting, signed proof of what it says about the source, and can pass it on. The proof is of the emitter's statement, not of its truth.
+- A countersignature from the target's owner shows that they signed the completion. It does not show that they agreed before the crossing.
 - Nothing in a record shows whether the owner of a private source agreed to a private intent being shown.
 - These rules do not yet say when a published intent may name a public source that belongs to someone else.
 - A record makes no claim that its source was kept, or that the source's address still leads to anything.

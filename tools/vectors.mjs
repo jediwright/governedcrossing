@@ -23,12 +23,16 @@ const didDocument = (id, key) => ({
     publicKeyMultibase: didKeyFromPublic(p256.getPublicKey(key, true)).slice('did:key:'.length),
   }],
 });
+const OWNER = 'did:web:owner.example';
+const ownerSecret = bytes('owner key');
 const didDocuments = { [EMITTER]: didDocument(EMITTER, secret) };
+const withOwner = { ...didDocuments, [OWNER]: didDocument(OWNER, ownerSecret) };
 
 const entry = {
   $type: 'com.whtwnd.blog.entry', title: 'Test entry', content: 'A test entry.', createdAt: '2026-12-30T17:00:00.000Z', visibility: 'public',
 };
 
+const OWNED = `at://${OWNER}/com.whtwnd.blog.entry/example`;
 const NOTE = `at://${EMITTER}/com.example.note/example`;
 const note = { $type: 'com.example.note', text: 'A test note.' };
 
@@ -93,7 +97,7 @@ async function baseCompletion() {
 }
 
 /** Changes are made before signing, except afterSigning. */
-export async function build({ name, about, expect, intent: editIntent, completion: editCompletion, afterSigning, targets, publishIntent = true }) {
+export async function build({ name, about, expect, intent: editIntent, completion: editCompletion, afterSigning, targets, countersign = false, publishIntent = true, documents = didDocuments }) {
   const i = await baseIntent();
   await editIntent?.(i);
   const intent = await sign(i);
@@ -101,8 +105,9 @@ export async function build({ name, about, expect, intent: editIntent, completio
   c.chainReference = { recordId: intent.recordId, cid: (await linkCid(intent)).toString() };
   await editCompletion?.(c);
   const completion = await sign(c);
+  if (countersign) completion.signatures.push(await signature(completion, OWNER, 'counterparty', ownerSecret));
   afterSigning?.({ intent, completion });
-  return { name, about, expect, subject: completion, repository: EMITTER, published: publishIntent ? [intent, completion] : [completion], targets: targets ?? { [TARGET]: entry }, didDocuments };
+  return { name, about, expect, subject: completion, repository: EMITTER, published: publishIntent ? [intent, completion] : [completion], targets: targets ?? { [TARGET]: entry }, didDocuments: documents };
 }
 
 const PASS = { signature: 'PASS', rules: 'PASS', target: 'PASS', overall: 'PASS' };
@@ -135,6 +140,14 @@ export const CASES = [
     intent: (i) => { i.crossingIntent.targetLexicon = 'com.example.note'; },
     completion: async (c) => { c.crossingCompletion.crossingTargetURI = NOTE; c.crossingCompletion.crossingTargetCID = (await recordCid(note)).toString(); },
     targets: { [NOTE]: note },
+  },
+  {
+    name: 'strangers-target', about: 'The target is in someone else\'s repository, and its owner did not countersign.', expect: RULES, documents: withOwner,
+    intent: (i) => { i.crossingIntent.targetDID = OWNER; }, completion: (c) => { c.crossingCompletion.crossingTargetURI = OWNED; }, targets: { [OWNED]: entry },
+  },
+  {
+    name: 'countersigned-target', about: 'The target is in someone else\'s repository, and its owner countersigned the completion.', expect: PASS, documents: withOwner, countersign: true,
+    intent: (i) => { i.crossingIntent.targetDID = OWNER; }, completion: (c) => { c.crossingCompletion.crossingTargetURI = OWNED; }, targets: { [OWNED]: entry },
   },
   { name: 'target-deleted', about: 'The target no longer exists.', expect: { ...PASS, target: 'NOT FOUND', overall: 'INCOMPLETE' }, targets: {} },
 ];
