@@ -91,7 +91,7 @@ Step 2 asks for the secret key at a terminal prompt. The input is hidden. The ke
 
 Signatures follow the ATProtocol Attestation Specification v1.0 and `CONFORMANCE.md` section 3. The signed CID is computed over the record in the AT Protocol data-model form, in which a `bytes` field such as `salt` is a CBOR byte string.
 
-`atproto-attestation-verify` 0.14.5 computes the CID from the JSON form instead, in which the same field is a map holding base64 text. It therefore rejects these signatures, and would reject any signature made this way on a record with a `bytes` field outside `signatures`. Step 3 and `verify.mjs` verify the signatures with this repository's own code, which is not an independent check.
+`atproto-attestation-verify` 0.14.5 computes the CID from the JSON form instead, in which the same field is a map holding base64 text. It therefore rejects these signatures, and would reject any signature made this way on a record with a `bytes` field outside `signatures`. Version 0.15.0 uses the data-model form and accepts them, so use that version for an independent check of the signatures. Step 3 and `verify.mjs` verify the signatures with this repository's own code, which is not an independent check.
 
 ## Files
 
