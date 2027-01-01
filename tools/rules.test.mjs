@@ -114,6 +114,38 @@ test('caught: an emitter signature made by someone other than emittedBy', async 
   fails(await verify(v), 'is made by the emittedBy DID');
 });
 
+test('a signer whose DID document can\'t be read leaves the signature unchecked', async () => {
+  const v = await make();
+  v.didDocuments = {};
+  const out = await verify(v);
+  assert.deepEqual([out.signature, out.rules, out.overall], ['NOT CHECKED', 'PASS', 'INCOMPLETE']);
+  assert.ok(out.items.signature.every((i) => i.status === 'not checked'));
+});
+
+test('an unreadable DID document hides no failure', async () => {
+  const wrongSigner = await make();
+  wrongSigner.subject.signatures = [await signedBy(wrongSigner.subject, otherKey, `${OTHER}#key`, 'emitter')];
+  delete wrongSigner.didDocuments[OTHER];
+  fails(await verify(wrongSigner), 'is made by the emittedBy DID');
+
+  const altered = await make();
+  altered.subject.signatures.push(await signedBy(altered.subject, otherKey, `${OTHER}#key`, 'counterparty'));
+  altered.subject.emittedAt = '2026-12-30T17:00:03.000Z';
+  delete altered.didDocuments[OTHER];
+  assert.deepEqual([(await verify(altered)).signature, (await verify(altered)).overall], ['FAIL', 'FAIL']);
+});
+
+test('caught: a key that is missing from a DID document that can be read, or is no DID key reference', async () => {
+  const gone = await make();
+  gone.didDocuments[EMITTER] = { id: EMITTER, verificationMethod: [] };
+  assert.deepEqual([(await verify(gone)).signature, (await verify(gone)).overall], ['FAIL', 'FAIL']);
+  for (const key of ['not-a-did#key', EMITTER, undefined, 7]) {
+    const v = await make();
+    v.subject.signatures[0].key = key;
+    assert.equal((await verify(v)).signature, 'FAIL');
+  }
+});
+
 test('caught: a high-S signature', async () => {
   const v = await make();
   const bytes = unb64(v.subject.signatures[0].signature.$bytes);

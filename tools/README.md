@@ -27,7 +27,7 @@ It reports three results:
 
 | Result | What it covers |
 |---|---|
-| Signature | Each inline signature, against the key in the signer's DID document. Other entries in `signatures` are noted, not checked. |
+| Signature | Each inline signature, against the key in the signer's DID document. If that document can't be read, the signature is not checked and the result is INCOMPLETE. Other entries in `signatures` are noted, not checked. |
 | Rules | The lexicon and the `CONFORMANCE.md` rules that can be checked from outside. For a completion, also its intent, the link between them, and whether the content that landed gives the digest the intent authorized. An intent that is not published is noted, and is not a failure. A target in someone else's repository fails unless its owner countersigned the completion. |
 | Target | For a completion, whether the record at `crossingTargetURI` still has the CID the completion names. If not, it was changed after the crossing or never matched. The verifier can't tell which, so it reports CHANGED. |
 

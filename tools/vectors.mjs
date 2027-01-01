@@ -42,7 +42,7 @@ async function signature(record, did, role, key) {
 }
 
 async function sign(record) {
-  const signatures = [await signature(record, EMITTER, 'emitter', secret)];
+  const signatures = [await signature(record, record.emittedBy, 'emitter', record.emittedBy === OWNER ? ownerSecret : secret)];
   return { ...record, signatures };
 }
 
@@ -149,6 +149,11 @@ export const CASES = [
     name: 'countersigned-target', about: 'The target is in someone else\'s repository, and its owner countersigned the completion.', expect: PASS, documents: withOwner, countersign: true,
     intent: (i) => { i.crossingIntent.targetDID = OWNER; }, completion: (c) => { c.crossingCompletion.crossingTargetURI = OWNED; }, targets: { [OWNED]: entry },
   },
+  {
+    name: 'signer-unreadable', about: 'The owner countersigned, but the owner\'s DID document can\'t be read.', expect: { ...PASS, signature: 'NOT CHECKED', overall: 'INCOMPLETE' }, countersign: true,
+    intent: (i) => { i.crossingIntent.targetDID = OWNER; }, completion: (c) => { c.crossingCompletion.crossingTargetURI = OWNED; }, targets: { [OWNED]: entry },
+  },
+  { name: 'different-emitters', about: 'The completion names an intent that someone else emitted.', expect: RULES, documents: withOwner, intent: (i) => { i.emittedBy = OWNER; } },
   { name: 'intent-without-completion', about: 'An intent is published, and no completion links to it.', expect: { ...PASS, target: 'n/a', overall: 'INCOMPLETE' }, intentIsSubject: true },
   { name: 'target-deleted', about: 'The target no longer exists.', expect: { ...PASS, target: 'NOT FOUND', overall: 'INCOMPLETE' }, targets: {} },
 ];

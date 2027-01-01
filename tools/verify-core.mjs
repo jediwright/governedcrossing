@@ -27,18 +27,30 @@ async function checkSignatures(record, net, label) {
   if (!inline.some((s) => s.role === 'emitter')) out.push({ status: 'fail', rule: `${label}: carries an emitter signature`, detail: '' });
   for (const sig of inline) {
     const who = `${label}: ${sig.role ?? 'unlabelled'} signature by ${sig.key}`;
+    const signer = typeof sig.key === 'string' ? sig.key.match(/^(did:[a-z]+:[^#]+)#[^#]+$/)?.[1] : undefined;
+    if (!signer) {
+      out.push({ status: 'fail', rule: who, detail: 'key is not a DID verification method reference' });
+      continue;
+    }
+    // Needs no DID document, so it is checked even when the document can't be read.
+    if (sig.role === 'emitter' && signer !== record.emittedBy) {
+      out.push({ status: 'fail', rule: `${who} is made by the emittedBy DID`, detail: record.emittedBy });
+    }
+    let document;
     try {
-      const signer = sig.key.split('#')[0];
-      const { curve, name, key } = keyFromDocument(await net.didDocument(signer), sig.key);
+      document = await net.didDocument(signer);
+    } catch (e) {
+      out.push({ status: 'not checked', rule: `${who}: the signer's DID document could not be read (${e.message}), so the signature was not checked`, detail: '' });
+      continue;
+    }
+    try {
+      const { curve, name, key } = keyFromDocument(document, sig.key);
       const cid = await signedCid(record, sig);
       const bytes = unb64(sig.signature.$bytes);
       const ok = bytes.length === 64 && curve.verify(bytes, cid.bytes, key, { lowS: true, prehash: true });
       out.push({ status: ok ? 'pass' : 'fail', rule: `${who} verifies (${name})`, detail: '' });
       const unsigned = ['cid', 'repository'].filter((field) => Object.hasOwn(sig, field));
       if (unsigned.length) out.push({ status: 'note', rule: `${who} also holds ${unsigned.join(' and ')}, which it does not cover`, detail: '' });
-      if (sig.role === 'emitter' && signer !== record.emittedBy) {
-        out.push({ status: 'fail', rule: `${who} is made by the emittedBy DID`, detail: record.emittedBy });
-      }
     } catch (e) {
       out.push({ status: 'fail', rule: who, detail: e.message });
     }
@@ -121,8 +133,10 @@ export async function verifyRecord({ record, repo, collection, privateIntent = n
     if (problem) rules.push({ status: 'not checked', rule: problem, detail: '' });
   }
 
-  const result = { signature: summary(signature), rules: summary(rules), target: target.status };
+  const unverified = signature.some((i) => i.status === 'not checked');
+  const signed = summary(signature) === 'PASS' && unverified ? 'NOT CHECKED' : summary(signature);
+  const result = { signature: signed, rules: summary(rules), target: target.status };
   const failed = Object.values(result).includes('FAIL');
-  const incomplete = rules.some((i) => i.status === 'not checked') || ['CHANGED', 'NOT FOUND', 'UNREADABLE', 'NOT CHECKED'].includes(target.status);
+  const incomplete = unverified || rules.some((i) => i.status === 'not checked') || ['CHANGED', 'NOT FOUND', 'UNREADABLE', 'NOT CHECKED'].includes(target.status);
   return { ...result, overall: failed ? 'FAIL' : incomplete ? 'INCOMPLETE' : 'PASS', items: { signature, rules }, targetDetail: target.detail };
 }

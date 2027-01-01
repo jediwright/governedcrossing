@@ -1,0 +1,163 @@
+{
+  "name": "signer-unreadable",
+  "about": "The owner countersigned, but the owner's DID document can't be read.",
+  "expect": {
+    "signature": "NOT CHECKED",
+    "rules": "PASS",
+    "target": "PASS",
+    "overall": "INCOMPLETE"
+  },
+  "subject": {
+    "$type": "org.governedcrossing.temp.crossingRecord",
+    "emittedBy": "did:web:emitter.example",
+    "provenanceStatus": "asserted",
+    "governanceEvent": "substrate-crossing",
+    "boundType": "exposure-unbounded",
+    "lineageAnchorType": "author-declared",
+    "recordId": "urn:uuid:00000000-0000-4000-8000-000000000002",
+    "recordType": "crossing-completion",
+    "emittedAt": "2026-12-30T17:00:02.000Z",
+    "chainDepth": 1,
+    "crossingCompletion": {
+      "crossingTargetURI": "at://did:web:owner.example/com.whtwnd.blog.entry/example",
+      "crossingTargetCID": "bafyreidpqxcb7uyzxie4jhnyoicd5mkp3yu3owf47qsepbaxugy27xgekq",
+      "completedAt": "2026-12-30T17:00:02.000Z",
+      "crossingOutcome": "completed"
+    },
+    "salt": {
+      "$bytes": "9h9djLrMI8HCbDFuzCBaRea6ipB3vQ6DgxluIJ32TEg"
+    },
+    "chainReference": {
+      "recordId": "urn:uuid:00000000-0000-4000-8000-000000000001",
+      "cid": "bafyreibkvmnvbtzhlodocrteo43tv3mg7nptnyksx5qcxeb2zspxhl6hp4"
+    },
+    "signatures": [
+      {
+        "$type": "org.governedcrossing.temp.defs#signature",
+        "key": "did:web:emitter.example#governedcrossing",
+        "role": "emitter",
+        "signature": {
+          "$bytes": "vNEMHaiSfH10fDym53FWNBvMye2C/2bd74buh4J3/yA9n2RUFssurg7hRR/SJzH0K3LVQAlkJPhOPZahb3hijQ"
+        }
+      },
+      {
+        "$type": "org.governedcrossing.temp.defs#signature",
+        "key": "did:web:owner.example#governedcrossing",
+        "role": "counterparty",
+        "signature": {
+          "$bytes": "9jBLSfWHDpCNHzGDdQtxioq5OfZrq9slVmKW1A1ButtWwV8JtJDjUU+WCVN8Q+i2CUb0kvX8UbqXNSSlKyqZFA"
+        }
+      }
+    ]
+  },
+  "repository": "did:web:emitter.example",
+  "published": [
+    {
+      "$type": "org.governedcrossing.temp.crossingRecord",
+      "emittedBy": "did:web:emitter.example",
+      "provenanceStatus": "asserted",
+      "governanceEvent": "substrate-crossing",
+      "boundType": "exposure-unbounded",
+      "lineageAnchorType": "author-declared",
+      "recordId": "urn:uuid:00000000-0000-4000-8000-000000000001",
+      "recordType": "crossing-intent",
+      "emittedAt": "2026-12-30T17:00:01.000Z",
+      "crossingIntent": {
+        "grantorDID": "did:web:emitter.example",
+        "targetDID": "did:web:owner.example",
+        "identityCustodyClass": "provider-custodied",
+        "sourceDocumentURI": "automerge:testsource",
+        "sourceDocumentCID": "testheads",
+        "authorizedContentDigest": "50266a0aadb8f9ab54d548a404b4944fd5fab6fcd762dab0495a572f63c8e720",
+        "targetLexicon": "com.whtwnd.blog.entry",
+        "targetService": "https://pds.example",
+        "crossingType": "publication",
+        "regimeAcknowledgment": "Publishing places this entry outside the source document's access controls.",
+        "declaredBoundType": "exposure-unbounded",
+        "recallSemantics": "propagated-request",
+        "crossingTimeoutHorizon": "2026-12-30T17:02:00.000Z",
+        "grantReference": "test:grant:read",
+        "gateResult": "pass",
+        "gateCheckedAt": "2026-12-30T17:00:00.500Z"
+      },
+      "salt": {
+        "$bytes": "eL+K56xOeChr8sc85KNVxNlkppiA18/DO86wCkLSeXA"
+      },
+      "signatures": [
+        {
+          "$type": "org.governedcrossing.temp.defs#signature",
+          "key": "did:web:emitter.example#governedcrossing",
+          "role": "emitter",
+          "signature": {
+            "$bytes": "I7XIYyS3GBa3RvokUm9sA97zTaIKtCm6A6didT5vE5syaztLjlbrn5K2dnVUNS184vlKZ303aJ3mAwLIdf2ZpA"
+          }
+        }
+      ]
+    },
+    {
+      "$type": "org.governedcrossing.temp.crossingRecord",
+      "emittedBy": "did:web:emitter.example",
+      "provenanceStatus": "asserted",
+      "governanceEvent": "substrate-crossing",
+      "boundType": "exposure-unbounded",
+      "lineageAnchorType": "author-declared",
+      "recordId": "urn:uuid:00000000-0000-4000-8000-000000000002",
+      "recordType": "crossing-completion",
+      "emittedAt": "2026-12-30T17:00:02.000Z",
+      "chainDepth": 1,
+      "crossingCompletion": {
+        "crossingTargetURI": "at://did:web:owner.example/com.whtwnd.blog.entry/example",
+        "crossingTargetCID": "bafyreidpqxcb7uyzxie4jhnyoicd5mkp3yu3owf47qsepbaxugy27xgekq",
+        "completedAt": "2026-12-30T17:00:02.000Z",
+        "crossingOutcome": "completed"
+      },
+      "salt": {
+        "$bytes": "9h9djLrMI8HCbDFuzCBaRea6ipB3vQ6DgxluIJ32TEg"
+      },
+      "chainReference": {
+        "recordId": "urn:uuid:00000000-0000-4000-8000-000000000001",
+        "cid": "bafyreibkvmnvbtzhlodocrteo43tv3mg7nptnyksx5qcxeb2zspxhl6hp4"
+      },
+      "signatures": [
+        {
+          "$type": "org.governedcrossing.temp.defs#signature",
+          "key": "did:web:emitter.example#governedcrossing",
+          "role": "emitter",
+          "signature": {
+            "$bytes": "vNEMHaiSfH10fDym53FWNBvMye2C/2bd74buh4J3/yA9n2RUFssurg7hRR/SJzH0K3LVQAlkJPhOPZahb3hijQ"
+          }
+        },
+        {
+          "$type": "org.governedcrossing.temp.defs#signature",
+          "key": "did:web:owner.example#governedcrossing",
+          "role": "counterparty",
+          "signature": {
+            "$bytes": "9jBLSfWHDpCNHzGDdQtxioq5OfZrq9slVmKW1A1ButtWwV8JtJDjUU+WCVN8Q+i2CUb0kvX8UbqXNSSlKyqZFA"
+          }
+        }
+      ]
+    }
+  ],
+  "targets": {
+    "at://did:web:owner.example/com.whtwnd.blog.entry/example": {
+      "$type": "com.whtwnd.blog.entry",
+      "title": "Test entry",
+      "content": "A test entry.",
+      "createdAt": "2026-12-30T17:00:00.000Z",
+      "visibility": "public"
+    }
+  },
+  "didDocuments": {
+    "did:web:emitter.example": {
+      "id": "did:web:emitter.example",
+      "verificationMethod": [
+        {
+          "id": "did:web:emitter.example#governedcrossing",
+          "type": "Multikey",
+          "controller": "did:web:emitter.example",
+          "publicKeyMultibase": "zDnaeyJpdnMeEM4wr1YPMFtpdwfqj6ZcRCUGgMRcbfbVoVXzh"
+        }
+      ]
+    }
+  }
+}

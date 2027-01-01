@@ -13,7 +13,7 @@ Controlled fields (`recordType`, `governanceEvent`, `boundType`, `provenanceStat
 ## 2. Required-when rules
 
 - `crossingIntent` is present if and only if `recordType` is `crossing-intent`; `crossingCompletion` if and only if it is `crossing-completion`.
-- A `crossing-completion` carries `chainReference` naming its `crossing-intent`.
+- A `crossing-completion` carries `chainReference` naming its `crossing-intent`. Both have the same `emittedBy`.
 - `provenanceStatusBasis` is present when `provenanceStatus` is not `asserted`.
 - `supersededBy` is present when `provenanceStatus` is `superseded`.
 - `chainDepth` and `lineageAnchorType` are present when `chainReference` is present. `chainDepth` is one more than that of the record `chainReference` names, which counts as 0 when it has none.
@@ -101,6 +101,7 @@ These cases are INCOMPLETE:
 
 - The target can't be read, no longer exists, or no longer has the CID in `crossingTargetCID`. The records can't show whether it was changed later or never matched. This does not make the completion non-conformant.
 - The intent is available, but no digest rule is defined for the target's lexicon, so the content could not be compared with what was authorized.
+- The DID document of a signer can't be read. If it can be read and the `key` is not in it, the signature does not verify.
 - The record is a public `crossing-intent`, and no completion that links to it is found in the emitter's repository (§5).
 
 These cases do not change the result, and a checker states them:
